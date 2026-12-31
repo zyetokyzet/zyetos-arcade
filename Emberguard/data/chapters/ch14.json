@@ -1,0 +1,93 @@
+{
+  "id": "ch14",
+  "number": 14,
+  "act": 2,
+  "title": "Alone in the Dunes",
+  "location": "The Sunless Dunes",
+  "scene": "dunes_night",
+  "timeOfDay": "night",
+  "playableCharacter": "rowan",
+  "nextChapter": 15,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_alone",
+      "text": "Maren? Pip? ...Nothing but wind and black sand. The ship's gone."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_alone",
+      "text": "It's freezing. I can see my breath, out here in a desert. I need to stay by that blue lantern."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_alone",
+      "text": "Something's moving under the dunes. Stay sharp!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — NIGHT IN THE SANDS",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "right",
+          "interval": 1.1
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 1,
+          "side": "left",
+          "interval": 1.3
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — HOLD THE LANTERN",
+      "spawns": [
+        {
+          "enemy": "dune_stalker",
+          "count": 2,
+          "side": "both",
+          "interval": 1.2
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "both",
+          "interval": 0.95
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Rowan! Over here, by the lantern post! I dragged a plank half a mile before I saw your blade flash."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "You're alive. Any sign of Pip?"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Small bootprints heading east, toward a ring of blue lights. Looks like an oasis village. Let's get moving before we freeze."
+    }
+  ],
+  "rewards": {
+    "xp": 240,
+    "unlockChapter": 15
+  }
+}

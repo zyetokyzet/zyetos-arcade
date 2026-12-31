@@ -1,0 +1,91 @@
+{
+  "id": "ch02",
+  "number": 2,
+  "title": "The Last Coal",
+  "location": "Cinderby",
+  "scene": "village",
+  "playableCharacter": "rowan",
+  "nextChapter": 3,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_elara",
+      "text": "The village brazier's going out. I have to reach the forge before the cold swallows Cinderby!"
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "rowan_elara",
+      "text": "Rowan! Take the old lantern and scoop out the last live coal! Something's howling past the gate!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_elara",
+      "text": "I've got it. And I'm not leaving anyone behind, Mother. Not tonight!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — GLOOMLINGS",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 5,
+          "side": "right",
+          "interval": 0.85
+        },
+        {
+          "enemy": "gloomling",
+          "count": 2,
+          "side": "left",
+          "interval": 1.2
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — THE HOLLOW WOLF",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "left",
+          "interval": 1.0
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 1,
+          "side": "right",
+          "interval": 0.5
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_elara",
+      "text": "It's down. And the coal's still warm in the lantern."
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "rowan_elara",
+      "text": "All these years I kept you away from the order. I never thought the dark would come to our door anyway."
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "rowan_elara",
+      "text": "Take my old sword, Rowan. Relight the watchtowers before the night takes everything."
+    }
+  ],
+  "rewards": {
+    "xp": 75,
+    "unlockChapter": 3
+  }
+}

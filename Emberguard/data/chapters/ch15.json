@@ -1,0 +1,105 @@
+{
+  "id": "ch15",
+  "number": 15,
+  "act": 2,
+  "title": "Blue Lanterns",
+  "location": "Qasr Oasis Village",
+  "scene": "oasis_village",
+  "timeOfDay": "night",
+  "playableCharacter": "rowan",
+  "nextChapter": 16,
+  "introCutscene": [
+    {
+      "speaker": "Samira",
+      "portrait": "samira",
+      "stage": "rowan_maren",
+      "text": "Lower your steel, outlanders. Vael's fire isn't welcome here. Blue glass is all that holds back our night."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "We're not here to fight. We lost a friend in the storm, and we need to learn about the First Flame."
+    },
+    {
+      "speaker": "Samira",
+      "portrait": "samira",
+      "stage": "rowan_maren",
+      "text": "In Qasr, answers are earned. Raiders are breaking through at the east pool. Defend our lanterns, and I'll hear you out."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — OASIS RAID",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.1
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — LANTERN PRIESTS",
+      "spawns": [
+        {
+          "enemy": "lantern_priest",
+          "count": 1,
+          "side": "right",
+          "interval": 1.2
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 2,
+          "side": "left",
+          "interval": 1.0
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 2,
+          "side": "both",
+          "interval": 1.1
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 1,
+          "side": "right",
+          "interval": 1.0
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Samira",
+      "portrait": "samira",
+      "stage": "rowan_maren",
+      "text": "You fought under our blue glass and never asked it to burn anyone's memories. My people owe you rest and warmth."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Elder Samira, have you seen a boy with a satchel? His name's Pip."
+    },
+    {
+      "speaker": "Samira",
+      "portrait": "samira",
+      "stage": "rowan_maren",
+      "text": "Traders saw a boy running toward the Sinking Market at dusk. Rest until morning. You'll need your strength."
+    }
+  ],
+  "rewards": {
+    "xp": 260,
+    "unlockChapter": 16
+  }
+}

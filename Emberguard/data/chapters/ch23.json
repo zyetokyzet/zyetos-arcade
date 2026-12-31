@@ -1,0 +1,82 @@
+{
+  "id": "ch23",
+  "number": 23,
+  "act": 2,
+  "title": "Betrayal",
+  "location": "Chamber of the First Flame",
+  "scene": "first_flame",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 24,
+  "introCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "Stand aside, Rowan! Even if it only takes what's freely given, men will always abuse it. I'm shattering it here, so Lyra never pays again."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_aldric_unmasked",
+      "text": "If you destroy it, Vael dies in the cold! My mother, everyone back home—"
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "I'll hold his knights at the arch! Rowan, stop Aldric!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 1",
+      "banner": "WAVE 1 — HOLD THE CHAMBER",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 1
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 1,
+          "side": "right",
+          "interval": 1.2
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        }
+      ]
+    }
+  ],
+  "boss": {
+    "enemy": "sir_aldric",
+    "label": "BOSS: SIR ALDRIC",
+    "banner": "DUEL AT THE ALTAR — SIR ALDRIC",
+    "noRetryOnDefeat": false
+  },
+  "outcomeCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "You still think you can show fire mercy... Fine. I won't raise my sword against Elara's son again."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_aldric_unmasked",
+      "text": "The altar's shaking! The golden flame's rising, and something in glass armour just stepped out of the dark!"
+    }
+  ],
+  "rewards": {
+    "xp": 360,
+    "unlockChapter": 24
+  },
+  "sandGust": true
+}

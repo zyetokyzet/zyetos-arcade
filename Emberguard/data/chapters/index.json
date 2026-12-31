@@ -1,0 +1,30 @@
+{
+  "game": "Emberguard",
+  "act": 2,
+  "chapters": [
+    { "number": 1, "id": "ch01", "title": "The Arm and the Ember", "status": "playable", "act": 1, "file": "data/chapters/ch01.json" },
+    { "number": 2, "id": "ch02", "title": "The Last Coal", "status": "playable", "act": 1, "file": "data/chapters/ch02.json" },
+    { "number": 3, "id": "ch03", "title": "Old Guard", "status": "playable", "act": 1, "file": "data/chapters/ch03.json" },
+    { "number": 4, "id": "ch04", "title": "Lamplighter's Path", "status": "playable", "act": 1, "file": "data/chapters/ch04.json" },
+    { "number": 5, "id": "ch05", "title": "First Light", "status": "playable", "act": 1, "file": "data/chapters/ch05.json" },
+    { "number": 6, "id": "ch06", "title": "A Rival's Claim", "status": "playable", "act": 1, "file": "data/chapters/ch06.json" },
+    { "number": 7, "id": "ch07", "title": "The Price", "status": "playable", "act": 1, "file": "data/chapters/ch07.json" },
+    { "number": 8, "id": "ch08", "title": "What Was Lost", "status": "playable", "act": 1, "file": "data/chapters/ch08.json" },
+    { "number": 9, "id": "ch09", "title": "The Frozen Road", "status": "playable", "act": 1, "file": "data/chapters/ch09.json" },
+    { "number": 10, "id": "ch10", "title": "Uneasy Allies", "status": "playable", "act": 1, "file": "data/chapters/ch10.json" },
+    { "number": 11, "id": "ch11", "title": "The Gates", "status": "playable", "act": 1, "file": "data/chapters/ch11.json" },
+    { "number": 12, "id": "ch12", "title": "The Ashen Knight", "status": "playable", "act": 1, "file": "data/chapters/ch12.json" },
+    { "number": 13, "id": "ch13", "title": "The Crossing", "status": "playable", "act": 2, "file": "data/chapters/ch13.json" },
+    { "number": 14, "id": "ch14", "title": "Alone in the Dunes", "status": "playable", "act": 2, "file": "data/chapters/ch14.json" },
+    { "number": 15, "id": "ch15", "title": "Blue Lanterns", "status": "playable", "act": 2, "file": "data/chapters/ch15.json" },
+    { "number": 16, "id": "ch16", "title": "What Maren Lost", "status": "playable", "act": 2, "file": "data/chapters/ch16.json" },
+    { "number": 17, "id": "ch17", "title": "The Sinking Market", "status": "playable", "act": 2, "file": "data/chapters/ch17.json" },
+    { "number": 18, "id": "ch18", "title": "The Daughter", "status": "playable", "act": 2, "file": "data/chapters/ch18.json" },
+    { "number": 19, "id": "ch19", "title": "The Ashen Camp", "status": "playable", "act": 2, "file": "data/chapters/ch19.json" },
+    { "number": 20, "id": "ch20", "title": "The Buried Archive", "status": "playable", "act": 2, "file": "data/chapters/ch20.json" },
+    { "number": 21, "id": "ch21", "title": "Reinforcements", "status": "playable", "act": 2, "file": "data/chapters/ch21.json" },
+    { "number": 22, "id": "ch22", "title": "Glass Canyon", "status": "playable", "act": 2, "file": "data/chapters/ch22.json" },
+    { "number": 23, "id": "ch23", "title": "Betrayal", "status": "playable", "act": 2, "file": "data/chapters/ch23.json" },
+    { "number": 24, "id": "ch24", "title": "The Cinder Warden", "status": "playable", "act": 2, "file": "data/chapters/ch24.json" }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "ch24",
+  "number": 24,
+  "act": 2,
+  "title": "The Cinder Warden",
+  "location": "Altar of the First Flame",
+  "scene": "first_flame",
+  "timeOfDay": "night",
+  "playableCharacter": "rowan",
+  "nextChapter": 25,
+  "introCutscene": [
+    {
+      "speaker": "The Cinder Warden",
+      "portrait": "cinder_warden",
+      "stage": "rowan_cinder_warden",
+      "text": "NONE SHALL TOUCH THE FIRST FLAME WITHOUT A WILLING OFFERING. PROVE YOUR HAND, KEEPER OF VAEL."
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Stay close to the lanterns. The cold down here bites straight through plate! Together, Rowan!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "We're not leaving until Vael is safe. Bring it on!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 1",
+      "banner": "WAVE 1 — GUARDIANS OF GLASS",
+      "spawns": [
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 1,
+          "side": "left",
+          "interval": 1.2
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "both",
+          "interval": 0.81
+        }
+      ]
+    }
+  ],
+  "boss": {
+    "enemy": "cinder_warden",
+    "label": "BOSS: THE CINDER WARDEN",
+    "banner": "THE CINDER WARDEN, GUARDIAN OF THE FIRST FLAME",
+    "noRetryOnDefeat": false
+  },
+  "phase2Cutscene": [
+    {
+      "speaker": "The Cinder Warden",
+      "portrait": "cinder_warden_p2",
+      "stage": "rowan_cinder_warden_p2",
+      "text": "THE GLASS SHATTERS. NOW WITNESS THE GOLD BENEATH!"
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Its armour's cracked open! Watch the ground, those flame waves are coming faster!"
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "The Cinder Warden",
+      "portrait": "cinder_warden_p2",
+      "stage": "rowan_cinder_warden_p2",
+      "text": "YOUR BLADE IS TRUE. NOW SPEAK, CHILD OF VAEL. WHAT MEMORY DO YOU GIVE FREELY?"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "...Take it. Not for a crown, and not for pride. Just so Vael wakes up warm tomorrow."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "(The First Flame curls gently around Rowan and takes one memory: the night in Cinderby when Elara put her sword in his hands.)"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Rowan! Are you all right? The lantern flared white, and look at the horizon! Even across the sea, Vael's Ember just steadied!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "I'm fine. It's strange, though. I keep looking at this sword, and I can't remember why it matters so much."
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "You saved Vael, Rowan. For now. Come on, let's sail home before these sands take anything else from us."
+    }
+  ],
+  "rewards": {
+    "xp": 500,
+    "unlockChapter": 25
+  },
+  "sandGust": true
+}

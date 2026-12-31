@@ -1,0 +1,154 @@
+{
+  "id": "ch12",
+  "number": 12,
+  "title": "The Ashen Knight",
+  "location": "Frosthold Rooftop",
+  "scene": "castle_rooftop",
+  "playableCharacter": "rowan",
+  "nextChapter": 13,
+  "introCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "rowan_aldric",
+      "text": "So the last coal has dragged itself to my door. Put it down, boy. You don't know what it feeds on."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "rowan_aldric",
+      "condition": "beatAldricCh1",
+      "text": "I know that stance. You're Elara's boy. She beat me once, in the sanctuary. Let's see what she taught you."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_aldric",
+      "text": "You stole Vael's warmth and left every town in the dark. I'm taking the Ember back."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "THE ASHEN GUARD",
+      "spawns": [
+        {
+          "enemy": "frost_warden",
+          "count": 1,
+          "side": "right",
+          "interval": 1.0
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.7
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "CLEAR THE SANCTUM",
+      "spawns": [
+        {
+          "enemy": "frost_warden",
+          "count": 1,
+          "side": "left",
+          "interval": 1.1
+        },
+        {
+          "enemy": "ash_wraith",
+          "count": 2,
+          "side": "both",
+          "interval": 0.9
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "both",
+          "interval": 0.8
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.6
+        }
+      ]
+    }
+  ],
+  "boss": {
+    "enemy": "sir_aldric",
+    "label": "BOSS: SIR ALDRIC",
+    "banner": "SIR ALDRIC, THE ASHEN KNIGHT",
+    "noRetryOnDefeat": false
+  },
+  "phase2Cutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_p2",
+      "stage": "rowan_aldric_p2",
+      "text": "Tch! Enough holding back. My visor's broken, so go ahead. Look at what that fire did to me."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_aldric_p2",
+      "text": "Wait, you're just a man? Under all that frost... you look exhausted."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_p2",
+      "stage": "rowan_aldric_p2",
+      "text": "I was a knight of Vael until the fire ate my daughter's memories of me. Come on, boy. Show me what you're fighting for!"
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_p2",
+      "stage": "rowan_aldric_p2",
+      "text": "Enough... I'm not dying on a broken sword. Keep your pride. It won't save you from the fire."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "You think I stole the Ember for power? I watched it burn me out of Lyra's mind. Every flame you relight eats someone's memory."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "Ask old Maren why he never told you. He's known all along."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "...Maren? Highmere. My mother at the forge. You KNEW?"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Forgive me, Rowan. If I'd told you the price before you set out, Vael would've frozen in the dark."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "I won't forget this. And I'm not lighting another fire until I get some answers."
+    }
+  ],
+  "rewards": {
+    "xp": 300,
+    "unlockChapter": 13
+  }
+}

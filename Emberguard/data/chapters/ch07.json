@@ -1,0 +1,121 @@
+{
+  "id": "ch07",
+  "number": 7,
+  "title": "The Price",
+  "location": "Highmere Watchtower",
+  "scene": "watchtower",
+  "playableCharacter": "rowan",
+  "nextChapter": 8,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "There's Highmere. The brazier's frozen solid."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Hold the parapet while the coal catches, lad. And when it flares... brace yourself."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Wait. Why did you say it like that?"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "DEFEND HIGHMERE",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 1,
+          "side": "right",
+          "interval": 0.9
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "THE COLD RISES",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 0.9
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.8
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "HOLD THE BEACON",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "both",
+          "interval": 0.8
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "left",
+          "interval": 1.0
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.7
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "It's lit! Highmere's burning again!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "...Hang on. I know I'm a smith's apprentice. I know this scar on my hand came from a forge hammer."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Maren... who taught me? I can't see my mother at the anvil anymore. Where she should be, there's nothing. Just ash."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Sit down, Rowan. Tonight's taken a lot out of you. We'll make camp below the ridge."
+    }
+  ],
+  "rewards": {
+    "xp": 150,
+    "unlockChapter": 8
+  }
+}

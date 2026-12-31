@@ -1,0 +1,93 @@
+{
+  "id": "ch17",
+  "number": 17,
+  "act": 2,
+  "title": "The Sinking Market",
+  "location": "The Sinking Bazaar",
+  "scene": "sinking_market",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 18,
+  "introCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "ROWAN! Up here on the awning! The whole market's sliding into the sand, and these husk things won't stop climbing!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_pip",
+      "text": "Hang on, Pip! Don't jump until I've cleared the ground!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — SHIFTING SANDS",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 4,
+          "side": "both",
+          "interval": 0.85
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 2,
+          "side": "right",
+          "interval": 1.0
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — RESCUE PIP",
+      "spawns": [
+        {
+          "enemy": "lantern_priest",
+          "count": 1,
+          "side": "left",
+          "interval": 1.2
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.95
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 1.1
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 1,
+          "side": "left",
+          "interval": 1.0
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Ha! Knew you'd show up! Oh, and while I was hiding, I saw a caravan with blue banners heading north. The leader's called Idris."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "A caravan means people who know the deep desert. Let's catch them before nightfall."
+    }
+  ],
+  "rewards": {
+    "xp": 280,
+    "unlockChapter": 18
+  }
+}

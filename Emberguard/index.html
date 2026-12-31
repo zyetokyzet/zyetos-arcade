@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emberguard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="viewport">
+      <canvas id="game-canvas" width="1440" height="810"></canvas>
+      <div class="vignette"></div>
+
+      <!-- Subtle top-right corner controls during play -->
+      <div id="top-actions" class="hidden">
+        <button id="btn-mute" class="corner-btn" title="Toggle Sound">SFX</button>
+        <button id="btn-pause" class="corner-btn" title="Pause (Esc)">II</button>
+      </div>
+
+      <!-- Authentic Indie RPG HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-unit">
+          <div class="medallion-frame">
+            <canvas id="hud-portrait-canvas" width="192" height="192"></canvas>
+            <span id="hud-level" class="lv-crest">1</span>
+          </div>
+          <div class="hud-bars">
+            <div class="hud-name-line">
+              <span id="hud-char-name">ELARA</span>
+              <span id="hud-guard-label" class="guard-pill hidden">GUARD</span>
+              <button id="btn-stat-badge" class="pts-crest hidden" title="Spend Stat Points">▲ 0</button>
+            </div>
+            <div class="iron-bar hp-bar">
+              <div id="hud-hp-lag" class="bar-lag"></div>
+              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+              <span id="hud-hp-text" class="bar-num">130 / 130</span>
+            </div>
+            <div class="iron-bar xp-bar">
+              <div id="hud-xp-fill" class="bar-fill xp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-stage-indicator">
+          <div class="stage-rule"></div>
+          <div id="hud-wave-label">WAVE 1 / 3</div>
+          <div id="hud-chapter-sub">The Arm and the Ember</div>
+        </div>
+      </div>
+
+      <!-- Boss Bar -->
+      <div id="boss-hud" class="hidden">
+        <div class="boss-title-row">
+          <span class="ornament">◆</span>
+          <span id="boss-name">SIR ALDRIC, THE ASHEN KNIGHT</span>
+          <span class="ornament">◆</span>
+        </div>
+        <div class="iron-bar boss-bar">
+          <div id="boss-hp-lag" class="bar-lag boss-lag"></div>
+          <div id="boss-hp-fill" class="bar-fill boss-fill"></div>
+        </div>
+      </div>
+
+      <!-- Icon-Driven Action Hotbar -->
+      <div id="ability-bar" class="hidden">
+        <div class="hotbar-slot" data-action="light" title="Light Attack">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M5 19l4-1 9-9-3-3-9 9-1 4zm11-14l3 3-2 2-3-3 2-2z" fill="#e8eef7"/></svg>
+          <span class="slot-key" id="key-light">J</span>
+          <span class="slot-tip">Slash</span>
+          <div class="slot-cd" id="cd-light"></div>
+        </div>
+        <div class="hotbar-slot" data-action="heavy" title="Heavy Attack (Breaks Shields)">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M4 20l5-2 10-10-4-4L5 14 4 20zm9-17l8 8-2 2-8-8 2-2z" fill="#ffb84d"/><path d="M16 4l4 4" stroke="#fff3c4" stroke-width="2"/></svg>
+          <span class="slot-key" id="key-heavy">K</span>
+          <span class="slot-tip">Cleave</span>
+          <div class="slot-cd" id="cd-heavy"></div>
+        </div>
+        <div class="hotbar-slot" data-action="block" title="Block">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M12 2L4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm0 4l4 1.5v3.5c0 3.2-1.8 6-4 7.2-2.2-1.2-4-4-4-7.2V7.5L12 6z" fill="#9bc7e8"/></svg>
+          <span class="slot-key" id="key-block">L</span>
+          <span class="slot-tip">Guard</span>
+          <div class="slot-cd"></div>
+        </div>
+        <div class="hotbar-slot" data-action="dodge" title="Dodge">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M3 16l6-6 3 3 6-6-2-2h6v6l-2-2-8 8-3-3-4 4-2-2z" fill="#cbd8eb"/></svg>
+          <span class="slot-key" id="key-dodge">SHIFT</span>
+          <span class="slot-tip">Dodge</span>
+          <div class="slot-cd" id="cd-dodge"></div>
+        </div>
+        <div class="hotbar-slot special" data-action="emberSlash" title="Ember Slash">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M4 17c4-2 6-8 10-12 1 4 4 6 6 9-2 4-7 6-16 3z" fill="#e86b2c"/><path d="M8 16c2-1 4-5 6-7 .8 2.5 2.5 3.5 3.5 5.5-1.5 2-4.5 3-9.5 1.5z" fill="#ffe085"/></svg>
+          <span class="slot-key" id="key-emberSlash">U</span>
+          <span class="slot-tip">Ember</span>
+          <div class="slot-cd" id="cd-emberSlash"></div>
+        </div>
+        <div class="hotbar-slot special" data-action="lanternBurst" title="Lantern Burst (Breaks Shields)">
+          <svg viewBox="0 0 24 24" class="slot-icon"><circle cx="12" cy="12" r="4" fill="#fff0ad"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" stroke="#ff9f38" stroke-width="2.2" stroke-linecap="square"/></svg>
+          <span class="slot-key" id="key-lanternBurst">I</span>
+          <span class="slot-tip">Burst</span>
+          <div class="slot-cd" id="cd-lanternBurst"></div>
+        </div>
+        <div class="hotbar-slot special" data-action="isoldeAssist" title="Isolde's Twin Slash (Breaks Shields)">
+          <svg viewBox="0 0 24 24" class="slot-icon"><path d="M4 18L18 4l2 2L6 20l-2-2z" fill="#9be2ff"/><path d="M8 20L20 8l1.5 1.5L9.5 21.5 8 20z" fill="#e8fcff"/><path d="M5 12l4-4M14 19l5-5" stroke="#5cc8ff" stroke-width="1.6" stroke-linecap="square"/></svg>
+          <span class="slot-key" id="key-isoldeAssist">E</span>
+          <span class="slot-tip">Isolde</span>
+          <div class="slot-cd" id="cd-isoldeAssist"></div>
+        </div>
+      </div>
+
+      <!-- Classic JRPG / Indie Action Dialogue Bar -->
+      <div id="cutscene-ui" class="hidden">
+        <div class="cutscene-top">
+          <div class="loc-banner">
+            <span class="ornament">◆</span>
+            <span id="cutscene-location">The Ember's Sanctuary</span>
+          </div>
+          <button id="btn-skip-cutscene" class="corner-btn">SKIP [ESC]</button>
+        </div>
+
+        <div class="dialogue-dock">
+          <div class="dialogue-portrait-frame">
+            <canvas id="portrait-canvas" width="192" height="192"></canvas>
+          </div>
+          <div class="dialogue-panel">
+            <div class="nameplate-ribbon" id="dialogue-speaker">ELARA</div>
+            <div id="dialogue-text"></div>
+            <div class="dialogue-caret">▸</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Wave / Boss Banner -->
+      <div id="wave-banner" class="hidden"></div>
+
+      <!-- Full-Bleed Borderless Game Title Screen -->
+      <div id="title-screen">
+        <div class="title-scrim"></div>
+        <div class="title-content">
+          <div class="title-crest">
+            <svg viewBox="0 0 64 28" width="64" height="28">
+              <path d="M32 2l6 10-6 14-6-14 6-10z" fill="#e86b2c"/>
+              <path d="M32 6l3 6-3 8-3-8 3-6z" fill="#ffe085"/>
+              <path d="M6 14h18M40 14h18" stroke="#c9963a" stroke-width="1.5"/>
+              <circle cx="24" cy="14" r="1.5" fill="#f5c65b"/>
+              <circle cx="40" cy="14" r="1.5" fill="#f5c65b"/>
+            </svg>
+          </div>
+          <h1 class="game-title">EMBERGUARD</h1>
+          <div class="title-sub">ACT I — THE LAST COAL</div>
+
+          <nav class="title-menu">
+            <button id="btn-play-ch1" class="menu-item">New Game</button>
+            <button id="btn-continue" class="menu-item hidden">Continue</button>
+            <button id="btn-saves" class="menu-item">Saves</button>
+            <button id="btn-chapters" class="menu-item">Chapters</button>
+            <button id="btn-controls" class="menu-item">Controls</button>
+            <button id="btn-reset-save" class="menu-item subtle-danger hidden">Reset Slot</button>
+          </nav>
+
+          <div class="save-summary" id="save-summary"></div>
+        </div>
+      </div>
+
+      <!-- Save Slots (5 Slots) -->
+      <div id="saves-screen" class="modal-backdrop hidden">
+        <div class="iron-modal wide">
+          <div class="modal-head">
+            <h2>SAVE SLOTS</h2>
+            <button id="btn-close-saves" class="corner-btn">BACK</button>
+          </div>
+          <p class="modal-sub">Load, start fresh, overwrite, or delete up to 5 saves.</p>
+          <div id="saves-list" class="saves-list"></div>
+        </div>
+      </div>
+
+      <!-- Chapter Select -->
+      <div id="chapters-screen" class="modal-backdrop hidden">
+        <div class="iron-modal wide">
+          <div class="modal-head">
+            <h2>ACT I &bull; CHAPTERS</h2>
+            <button id="btn-close-chapters" class="corner-btn">BACK</button>
+          </div>
+          <div id="chapters-grid" class="chapters-grid"></div>
+        </div>
+      </div>
+
+      <!-- Controls / Keybinds -->
+      <div id="controls-screen" class="modal-backdrop hidden">
+        <div class="iron-modal">
+          <div class="modal-head">
+            <h2>CONTROLS</h2>
+            <button id="btn-close-controls" class="corner-btn">BACK</button>
+          </div>
+          <p class="modal-sub">Select a binding and press any key. Saves automatically.</p>
+          <div id="keybind-list" class="keybind-list"></div>
+          <div class="modal-foot">
+            <button id="btn-reset-keys" class="iron-btn">Restore Defaults</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Upgrades -->
+      <div id="pause-screen" class="modal-backdrop hidden">
+        <div class="iron-modal">
+          <div class="modal-head">
+            <h2>PAUSED</h2>
+            <button id="btn-resume" class="iron-btn accent">Resume</button>
+          </div>
+          <div class="stat-block">
+            <div class="stat-block-head">
+              <span>ATTRIBUTES &bull; LV <span id="up-level">1</span></span>
+              <span class="pts-gold">Unspent: <strong id="up-points">0</strong></span>
+            </div>
+            <div class="stat-row">
+              <div><strong>Vitality</strong> <span class="muted">+20 Max HP</span></div>
+              <div class="stat-num" id="up-hp-val">0</div>
+              <button class="iron-btn sq" id="btn-up-hp">+</button>
+            </div>
+            <div class="stat-row">
+              <div><strong>Strength</strong> <span class="muted">+15% Attack</span></div>
+              <div class="stat-num" id="up-dmg-val">0</div>
+              <button class="iron-btn sq" id="btn-up-dmg">+</button>
+            </div>
+            <div class="stat-row">
+              <div><strong>Agility</strong> <span class="muted">+8% Speed</span></div>
+              <div class="stat-num" id="up-spd-val">0</div>
+              <button class="iron-btn sq" id="btn-up-spd">+</button>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-pause-controls" class="iron-btn">Keybinds</button>
+            <button id="btn-pause-title" class="iron-btn">Title Screen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave 1-3 Retry -->
+      <div id="retry-screen" class="modal-backdrop hidden">
+        <div class="iron-modal narrow">
+          <h2 class="fallen-title">FALLEN</h2>
+          <p class="modal-sub">The sanctuary still burns. Rise and hold the line.</p>
+          <div class="modal-actions col">
+            <button id="btn-retry-wave" class="iron-btn accent">Retry Wave</button>
+            <button id="btn-retry-title" class="iron-btn">Title Screen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter Complete -->
+      <div id="complete-screen" class="modal-backdrop hidden">
+        <div class="iron-modal">
+          <div class="complete-eyebrow">◆ CHAPTER I COMPLETE ◆</div>
+          <h2 id="complete-title" class="complete-heading">The Arm and the Ember</h2>
+          <p id="complete-outcome-note" class="modal-sub"></p>
+          <div id="complete-stats" class="complete-stats"></div>
+          <div class="stat-block">
+            <div class="stat-block-head">
+              <span>SPEND ATTRIBUTE POINTS</span>
+              <span class="pts-gold">Unspent: <strong id="comp-points">0</strong></span>
+            </div>
+            <div class="stat-row">
+              <div><strong>Vitality</strong> <span class="muted">+20 Max HP</span></div>
+              <div class="stat-num" id="comp-hp-val">0</div>
+              <button class="iron-btn sq" id="btn-comp-hp">+</button>
+            </div>
+            <div class="stat-row">
+              <div><strong>Strength</strong> <span class="muted">+15% Attack</span></div>
+              <div class="stat-num" id="comp-dmg-val">0</div>
+              <button class="iron-btn sq" id="btn-comp-dmg">+</button>
+            </div>
+            <div class="stat-row">
+              <div><strong>Agility</strong> <span class="muted">+8% Speed</span></div>
+              <div class="stat-num" id="comp-spd-val">0</div>
+              <button class="iron-btn sq" id="btn-comp-spd">+</button>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-replay-ch1" class="iron-btn">Replay</button>
+            <button id="btn-complete-title" class="iron-btn">Title Screen</button>
+            <button id="btn-next-chapter" class="iron-btn accent">Next Chapter</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js?v=act2v8"></script>
+  <script src="js/input.js?v=act2v8"></script>
+  <script src="js/sprites.js?v=act2v8"></script>
+  <script src="js/cutscene.js?v=act2v8"></script>
+  <script src="js/engine.js?v=act2v8"></script>
+  <script src="js/main.js?v=act2v8"></script>
+</body>
+</html>

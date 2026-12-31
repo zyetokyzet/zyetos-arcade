@@ -1,0 +1,112 @@
+{
+  "id": "ch20",
+  "number": 20,
+  "act": 2,
+  "title": "The Buried Archive",
+  "location": "The Buried Archive",
+  "scene": "buried_archive",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 21,
+  "introCutscene": [
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Here, under the fallen arch. These scrolls are older than Vael. Listen to this."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "'The First Flame takes nothing from the unwilling. It burns whole and steady only on memories freely given.'"
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "...Then Vael corrupted it. We dragged people to the altar when we should've asked them. No wonder it cost me my daughter."
+    },
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Guys! Footsteps, LOTS of them! An army's pouring in through the holes in the ceiling! We're surrounded!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — ARCHIVE SIEGE",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 5,
+          "side": "both",
+          "interval": 0.77
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — SURROUNDED",
+      "spawns": [
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "left",
+          "interval": 0.99
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 2,
+          "side": "both",
+          "interval": 1.3
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "right",
+          "interval": 0.85
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 4,
+          "side": "both",
+          "interval": 0.72
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "There's too many! Fall back behind the middle pillar, and keep the blue lanterns lit!"
+    },
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Wait, listen! A horn outside! That's a Vael rally call!"
+    }
+  ],
+  "rewards": {
+    "xp": 310,
+    "unlockChapter": 21
+  },
+  "sandGust": true
+}

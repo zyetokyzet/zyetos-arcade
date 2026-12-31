@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tickfall: The Endless Deadline</title>
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Tickfall game canvas"></canvas>
+    <div id="damage-flash" class="damage-flash" aria-hidden="true"></div>
+    <div id="floor-veil" class="floor-veil" aria-hidden="true">
+      <div class="floor-veil-text">
+        <span id="veil-sub" class="eyebrow">DESCENDING DEEPER</span>
+        <h2 id="veil-title" class="veil-title">FLOOR 2</h2>
+      </div>
+    </div>
+
+    <!-- Launcher Lock Overlay -->
+    <div id="lock-overlay" class="overlay hidden">
+      <div class="overlay-card compact">
+        <div class="lock-icon" aria-hidden="true">⚙</div>
+        <p class="eyebrow danger-text">ACCESS LOCKED</p>
+        <h2 class="gameover-title">Launcher Required</h2>
+        <p class="flavor compact-flavor">
+          This tower can only be opened using<br />
+          <strong class="gold-val">Play Tickfall.bat</strong>
+        </p>
+        <p class="lock-hint">Close this tab and double-click <code>Play Tickfall.bat</code> in your Tickfall folder.</p>
+      </div>
+    </div>
+
+    <!-- HUD shown during active play -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-badge">
+          <span class="hud-label">FLOOR</span>
+          <span id="floor-display" class="hud-value">Floor 1</span>
+        </div>
+        <div class="hud-badge compact-badge">
+          <span class="hud-label">FOES</span>
+          <span id="foes-display" class="hud-value amber-val">0</span>
+        </div>
+        <div class="hud-badge compact-badge">
+          <span class="hud-label">KILLS</span>
+          <span id="kills-display" class="hud-value teal-val">0</span>
+        </div>
+        <div class="hud-badge compact-badge">
+          <span class="hud-label">GEARS</span>
+          <span id="gears-display" class="hud-value gold-val">0</span>
+        </div>
+        <button id="build-btn" class="hud-badge compact-badge clickable-badge" type="button" title="View upgrades (Tab)">
+          <span class="hud-label">BUILD</span>
+          <span id="upgrades-count-display" class="hud-value teal-val">0</span>
+        </button>
+        <button id="shop-btn" class="hud-badge compact-badge clickable-badge hidden" type="button" title="Relic Shop (B)">
+          <span class="hud-label">SHOP</span>
+          <span class="hud-value gold-val">B</span>
+        </button>
+      </div>
+
+      <div class="hud-center">
+        <div id="timer-frame" class="timer-frame">
+          <span class="timer-value" id="timer-display">60.0</span>
+          <span id="timer-sub" class="timer-sub">TIME IS LIFE</span>
+        </div>
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-hud-head">
+            <span id="boss-name" class="boss-name">THE CHRONOS WARDEN</span>
+            <span id="boss-phase" class="boss-phase">PHASE I</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="boss-bar-fill" class="boss-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="dash-pill">
+          <span class="hud-label">DASH</span>
+          <div class="dash-bar-track">
+            <div id="dash-bar-fill" class="dash-bar-fill"></div>
+          </div>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" title="Toggle audio (M)" aria-label="Toggle audio">
+          <span id="mute-icon">♪</span>
+        </button>
+      </div>
+
+      <div id="floor-clear-banner" class="floor-clear-banner hidden">
+        FLOOR CLEAR — ENTER THE NORTH GATE ↑
+      </div>
+
+      <div class="hud-controls">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Mouse</kbd> Aim</span>
+        <span><kbd>Click</kbd> Fire</span>
+        <span><kbd>Space</kbd> Dash</span>
+        <span><kbd>Tab</kbd> Build</span>
+        <span><kbd>M</kbd> Mute</span>
+        <span><kbd>Esc</kbd> Pause</span>
+      </div>
+    </div>
+
+    <!-- Main Menu Screen -->
+    <div id="menu-overlay" class="overlay menu-backdrop hidden">
+      <div class="menu-shell">
+        <div class="menu-hero">
+          <div class="crest-ring" aria-hidden="true">
+            <div class="crest-hand hand-hour"></div>
+            <div class="crest-hand hand-min"></div>
+            <div class="crest-core"></div>
+          </div>
+          <p class="eyebrow">STAGE 5 · COMPLETE EDITION</p>
+          <h1 class="title">TICKFALL</h1>
+          <p class="subtitle">The Endless Deadline</p>
+          <p class="flavor">
+            A clock tower sinking endlessly into the earth.<br />
+            Draft 54 upgrades, bank gears, and face bosses every 10 floors.
+          </p>
+        </div>
+
+        <nav class="menu-nav" aria-label="Main Menu">
+          <button id="continue-btn" class="menu-btn menu-btn-primary hidden" type="button">
+            <span>Continue Run</span>
+            <span id="menu-continue-hint" class="menu-btn-hint teal-val">Floor 1</span>
+          </button>
+          <button id="start-btn" class="menu-btn menu-btn-primary" type="button">
+            <span>Enter the Tower</span>
+            <span class="menu-btn-hint">New Run</span>
+          </button>
+          <button id="workshop-btn" class="menu-btn" type="button">
+            <span>Gear Workshop</span>
+            <span id="menu-gears-hint" class="menu-btn-hint gold-val">0 Gears</span>
+          </button>
+          <button id="howto-btn" class="menu-btn" type="button">
+            <span>How to Play</span>
+            <span class="menu-btn-hint">Guide</span>
+          </button>
+          <button id="settings-btn" class="menu-btn" type="button">
+            <span>Settings</span>
+            <span class="menu-btn-hint">Audio &amp; FX</span>
+          </button>
+        </nav>
+
+        <div class="menu-footer">
+          <span class="menu-meta">DEEPEST FLOOR: <strong id="menu-deepest" class="gold-val">1</strong></span>
+          <span class="menu-meta">GEARS: <strong id="menu-gears" class="gold-val">0</strong></span>
+          <span class="menu-meta">BOSSES: <strong id="menu-bosses" class="teal-val">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gear Workshop Modal (Permanent Upgrades) -->
+    <div id="workshop-overlay" class="overlay hidden">
+      <div class="overlay-card modal-card workshop-card">
+        <p class="eyebrow">PERSISTENT CLOCKWORK</p>
+        <h2 class="pause-title">Gear Workshop</h2>
+        <p class="workshop-sub">Spend banked gears on permanent upgrades saved in your browser.</p>
+        <div class="workshop-bank">
+          <span>BANKED GEARS:</span>
+          <strong id="workshop-gears" class="gold-val">0</strong>
+        </div>
+        <div id="workshop-grid" class="workshop-grid"></div>
+        <div class="workshop-actions">
+          <button id="workshop-close-btn" class="primary-btn" type="button">Back to Menu</button>
+          <button id="workshop-reset-btn" class="ghost-btn danger-ghost" type="button">Reset Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrade Draft Overlay (1 of 3 after each floor) -->
+    <div id="upgrade-overlay" class="overlay hidden">
+      <div class="draft-shell">
+        <p class="eyebrow">TIMER PAUSED · FLOOR <span id="draft-floor-num">1</span> CLEARED</p>
+        <h2 class="draft-title">Choose an Upgrade</h2>
+        <p id="draft-sub" class="draft-sub">Pick 1 of 3 clockwork modifications (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) to unlock the gate.</p>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+        <button id="draft-shop-btn" class="secondary-btn hidden" type="button" style="margin-top:16px;">Open Relic Shop (Floor 20+)</button>
+      </div>
+    </div>
+
+    <!-- In-Run Relic Shop (Unlocks after Floor 20, resets on death) -->
+    <div id="shop-overlay" class="overlay hidden">
+      <div class="overlay-card modal-card workshop-card">
+        <p class="eyebrow gold-val">FLOOR 20+ MERCHANT ? RESETS ON DEATH</p>
+        <h2 class="pause-title">Relic Shop</h2>
+        <p class="workshop-sub">Spend gears on instant run supplies and relics. Locks again if you die.</p>
+        <div class="workshop-bank">
+          <span>AVAILABLE GEARS:</span>
+          <strong id="shop-gears" class="gold-val">0</strong>
+        </div>
+        <div id="shop-grid" class="workshop-grid"></div>
+        <div class="workshop-actions">
+          <button id="shop-close-btn" class="primary-btn" type="button">Back to Run</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Build Inspector Drawer -->
+    <div id="build-overlay" class="overlay hidden">
+      <div class="overlay-card modal-card">
+        <p class="eyebrow">ACTIVE MODIFICATIONS</p>
+        <h2 class="pause-title">Current Build</h2>
+        <div id="build-list" class="build-list"></div>
+        <button id="build-close-btn" class="primary-btn" type="button">Back to Run</button>
+      </div>
+    </div>
+
+    <!-- How to Play Modal -->
+    <div id="howto-overlay" class="overlay hidden">
+      <div class="overlay-card modal-card">
+        <p class="eyebrow">TOWER FIELD GUIDE</p>
+        <h2 class="pause-title">How to Play</h2>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <span class="guide-key"><kbd>WASD</kbd> / Arrows</span>
+            <span class="guide-desc">Move through randomly generated clockwork floors.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key"><kbd>Mouse</kbd> + <kbd>Click</kbd></span>
+            <span class="guide-desc">Aim and fire clock-bolts (hold to auto-fire).</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key"><kbd>Space</kbd></span>
+            <span class="guide-desc">Dash with brief invulnerability through bullets &amp; hazards.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key">Time = Health</span>
+            <span class="guide-desc">Kills add seconds, hits &amp; hazards remove them.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key">54 Upgrades</span>
+            <span class="guide-desc">After each floor, pause time and pick 1 of 3 stacking upgrades.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key">Boss Every 10 Floors</span>
+            <span class="guide-desc">Face The Chronos Warden &amp; The Grand Pendulum on Floors 10, 20, 30+.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key">Gear Workshop</span>
+            <span class="guide-desc">Gears &amp; deepest floor save automatically between runs.</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-key">Cursed Relics</span>
+            <span class="guide-desc">Enormous power paired with a dangerous drawback.</span>
+          </div>
+        </div>
+        <button id="howto-close-btn" class="primary-btn" type="button">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p class="eyebrow">PREFERENCES</p>
+        <h2 class="pause-title">Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound &amp; Clock Tick</span>
+            <input id="opt-audio" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Screen Shake</span>
+            <input id="opt-shake" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Low-Time Red Vignette</span>
+            <input id="opt-vignette" type="checkbox" checked />
+          </label>
+        </div>
+        <button id="settings-close-btn" class="primary-btn" type="button">Done</button>
+      </div>
+    </div>
+
+    <!-- Pause overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="overlay-card compact">
+        <p class="eyebrow">CLOCKWORK HALTED</p>
+        <h2 class="pause-title">Paused</h2>
+        <div class="pause-actions">
+          <button id="resume-btn" class="primary-btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="secondary-btn" type="button">Restart Run</button>
+          <button id="pause-menu-btn" class="ghost-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <p class="eyebrow danger-text">DEADLINE REACHED</p>
+        <h2 class="gameover-title">Time Expired</h2>
+        <p class="flavor compact-flavor">The tower's hands have stopped for you.</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FLOOR</span>
+            <span id="stat-floor" class="stat-value gold-val">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SURVIVED</span>
+            <span id="stat-survived" class="stat-value">0.0s</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">KILLS</span>
+            <span id="stat-kills" class="stat-value teal-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">GEARS</span>
+            <span id="stat-gears" class="stat-value gold-val">0</span>
+          </div>
+        </div>
+        <div class="gameover-actions">
+          <button id="retry-btn" class="primary-btn" type="button">Wind Again (Enter)</button>
+          <button id="gameover-menu-btn" class="ghost-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fatal-error-banner" style="display:none;position:fixed;inset:18px;z-index:9999;background:rgba(16,8,12,0.96);border:2px solid #ff5b5b;border-radius:12px;padding:18px;color:#ffd0d0;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;overflow:auto;"></div>
+  <script>
+    window.addEventListener("error", function (e) {
+      var el = document.getElementById("fatal-error-banner");
+      if (!el) return;
+      el.style.display = "block";
+      el.textContent = "Tickfall startup error:\n" + (e.message || e.error) + "\nFile: " + (e.filename || "?") + ":" + (e.lineno || "?") + ":" + (e.colno || "?");
+    });
+  </script>
+  <script src="js/storage.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/entities.js?v=10"></script>
+  <script src="js/floors.js?v=10"></script>
+  <script src="js/upgrades.js?v=10"></script>
+  <script src="js/renderer.js?v=10"></script>
+  <script src="js/game.js?v=10"></script>
+</body>
+</html>

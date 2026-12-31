@@ -1,0 +1,88 @@
+{
+  "id": "ch22",
+  "number": 22,
+  "act": 2,
+  "title": "Glass Canyon",
+  "location": "Glass Canyon",
+  "scene": "glass_canyon",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 23,
+  "introCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Don't stare at the cliff walls, Rowan. That fused glass throws your own stance right back at you."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Those aren't reflections. They just stepped out of the rock, and they've got our swords!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — SHARDS & MIRRORS",
+      "spawns": [
+        {
+          "enemy": "glass_archer",
+          "count": 4,
+          "side": "both",
+          "interval": 0.85
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "left",
+          "interval": 0.81
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — MIRRORED BLADES",
+      "spawns": [
+        {
+          "enemy": "rowan_reflection",
+          "count": 1,
+          "side": "right",
+          "interval": 0.8
+        },
+        {
+          "enemy": "isolde_reflection",
+          "count": 1,
+          "side": "left",
+          "interval": 1
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Ugh, fighting my own lunge is infuriating. Good form, though."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Look, a stone doorway under the canyon. I can feel the warmth from here. That's the First Flame."
+    }
+  ],
+  "rewards": {
+    "xp": 340,
+    "unlockChapter": 23
+  },
+  "sandGust": true
+}

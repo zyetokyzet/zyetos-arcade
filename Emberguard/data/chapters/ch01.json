@@ -1,0 +1,184 @@
+{
+  "id": "ch01",
+  "number": 1,
+  "title": "The Arm and the Ember",
+  "location": "The Ember's Sanctuary",
+  "scene": "sanctuary",
+  "playableCharacter": "elara",
+  "nextChapter": 2,
+  "introCutscene": [
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "calm_chapel",
+      "text": "Shh, Rowan. It's a bitter wind tonight, but the Ember will keep us warm in here."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "babyRowan",
+      "stage": "calm_chapel",
+      "text": "(Baby Rowan stirs in his wooden cradle, bathed in golden light.)"
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "alert_altar",
+      "text": "Wait. The brazier's flickering, and that's no storm. Someone's coming up the steps."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "aldric_enters",
+      "text": "Step aside, Elara. That fire burns more than wood. It feeds on the people who tend it."
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "aldric_enters",
+      "text": "Aldric? You swore to guard this flame! My son is asleep right behind me!"
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "aldric_enters",
+      "text": "I did guard it. I stood there while it took Lyra's memories of me, her own father. Men, clear the sanctuary. Take the flame!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "WAVE 1 — GLOOMLINGS",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 4,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "gloomling",
+          "count": 2,
+          "side": "left",
+          "interval": 1.1
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "WAVE 2 — ASHEN SHIELDBEARERS",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "right",
+          "interval": 0.8
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.8
+        },
+        {
+          "enemy": "gloomling",
+          "count": 2,
+          "side": "left",
+          "interval": 1.1
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "WAVE 3 — FROST ARCHERS",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.8
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.6
+        },
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        }
+      ]
+    }
+  ],
+  "boss": {
+    "enemy": "sir_aldric",
+    "label": "BOSS: SIR ALDRIC",
+    "banner": "SIR ALDRIC, THE ASHEN KNIGHT",
+    "noRetryOnDefeat": true,
+    "winFlag": "beatAldricCh1"
+  },
+  "outcomeCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "climax_win",
+      "condition": "beatAldricCh1",
+      "text": "Enough! You still fight like a lion, Elara. I won't forget this."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "climax_lose",
+      "condition": "!beatAldricCh1",
+      "text": "The fire won't save you, Elara. Get out of my way!"
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "arm_lost",
+      "text": "You won't touch the Ember! Not while my son is sleeping beside—"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "maren_arrives",
+      "text": "Aldric! Get away from her! The sanctuary guard is right behind me!"
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric",
+      "stage": "aldric_flees",
+      "text": "This isn't over, Maren. Let the cold finish what I started."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "aftermath_crest",
+      "text": "Ember help us. Elara, your sword arm! Hold still, I'll bind it."
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "aftermath_crest",
+      "text": "Take my crest, Maren. I'm done with the order. And swear to me that when Rowan grows up, he'll never be made a knight."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "aftermath_crest",
+      "text": "Elara..."
+    },
+    {
+      "speaker": "Elara",
+      "portrait": "elara",
+      "stage": "aftermath_crest",
+      "text": "I'm taking him to Cinderby. I'll raise him at a forge, far from Aldric and far from this fire."
+    }
+  ],
+  "rewards": {
+    "xp": 60,
+    "unlockChapter": 2
+  }
+}

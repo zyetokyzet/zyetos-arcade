@@ -1,0 +1,115 @@
+{
+  "id": "ch10",
+  "number": 10,
+  "title": "Uneasy Allies",
+  "location": "Frosthold Ravine",
+  "scene": "woods",
+  "playableCharacter": "rowan",
+  "nextChapter": 11,
+  "introCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Rowan! Get your back to the cliff! The path north collapsed, and these things are pouring out of the ice!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Of all the people to get stuck in a ravine with. You tried to take my lantern!"
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Keep it lit and keep moving. We can argue once we're alive!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "TRAPPED TOGETHER",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 4,
+          "side": "both",
+          "interval": 0.5
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "left",
+          "interval": 0.8
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "HOLD THE PASS",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 3,
+          "side": "both",
+          "interval": 0.8
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 3,
+          "side": "right",
+          "interval": 0.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "BREAK THROUGH",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 3,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "left",
+          "interval": 0.7
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "...The line broke, and you didn't leave me. The order wouldn't have stayed behind for a stranger."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Good thing I'm not in the order."
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Move over, apprentice. My blade's yours until Aldric falls."
+    }
+  ],
+  "rewards": {
+    "xp": 195,
+    "unlockChapter": 11
+  }
+}

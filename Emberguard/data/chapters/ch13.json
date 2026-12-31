@@ -1,0 +1,117 @@
+{
+  "id": "ch13",
+  "number": 13,
+  "act": 2,
+  "title": "The Crossing",
+  "location": "The Sunless Sea",
+  "scene": "sea_ship",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 14,
+  "introCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Whoa, the sky out here looks like bruised glass! Is that really Qasr over there?"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "The Sunless Sands. No Ember burns there, only blue glass lanterns. If the First Flame can burn without eating memories, we'll learn how on that shore."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Then we'll find out. But don't think I've forgotten what you kept from me, Maren."
+    },
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Uh, argue later! Sails off the bow! Raiders are climbing the rail, and the wind's turning yellow!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — DECK RAIDERS",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 4,
+          "side": "right",
+          "interval": 0.7
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 1.1
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 1,
+          "side": "right",
+          "interval": 1
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — GLASS & STORM",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "left",
+          "interval": 0.9
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.1
+        },
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "both",
+          "interval": 0.65
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Brace yourselves! That's no squall. It's a sandstorm, and it's coming straight across the sea!"
+    },
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "The mast's cracking! Hold on to the rail! Rowan, watch the—"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Maren! Pip! Grab my hand!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "(The hull splits on hidden rocks. Gold sand swallows the deck as the lantern flares once, then fades into the dim Qasr sky.)"
+    }
+  ],
+  "rewards": {
+    "xp": 230,
+    "unlockChapter": 14
+  }
+}

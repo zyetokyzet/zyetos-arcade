@@ -1,0 +1,79 @@
+{
+  "id": "ch06",
+  "number": 6,
+  "title": "A Rival's Claim",
+  "location": "Dawnwatch Courtyard",
+  "scene": "watchtower",
+  "playableCharacter": "rowan",
+  "nextChapter": 7,
+  "introCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Hold it right there, blacksmith's boy. You were never sworn in, and there's a reason for that."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Funny. I didn't see the order in Cinderby when our flame was going out."
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Hand over the lantern. That coal belongs with a sworn knight!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 1",
+      "banner": "VANGUARD",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 1,
+          "side": "left",
+          "interval": 0.4
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 1,
+          "side": "right",
+          "interval": 0.6
+        }
+      ]
+    }
+  ],
+  "boss": {
+    "enemy": "ser_isolde",
+    "label": "DUEL: SER ISOLDE",
+    "banner": "SER ISOLDE",
+    "noRetryOnDefeat": false
+  },
+  "outcomeCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "...You fight like someone who can't afford to lose anything else. Fine. Keep the coal."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "You could come and help us relight Highmere."
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Don't push your luck. Just don't drop it."
+    }
+  ],
+  "rewards": {
+    "xp": 135,
+    "unlockChapter": 7
+  }
+}

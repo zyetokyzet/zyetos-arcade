@@ -1,0 +1,103 @@
+{
+  "id": "ch05",
+  "number": 5,
+  "title": "First Light",
+  "location": "Dawnwatch Tower",
+  "scene": "watchtower",
+  "playableCharacter": "rowan",
+  "nextChapter": 6,
+  "introCutscene": [
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Set the coal in the brazier, Rowan. It'll take a while to catch, so keep those beasts off the steps!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Let them come. Dawnwatch burns again tonight!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "WAVE 1 — TOWER ASSAULT",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 5,
+          "side": "right",
+          "interval": 0.75
+        },
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "WAVE 2 — SHIELDS AT THE GATE",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.8
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "left",
+          "interval": 1.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "WAVE 3 — HOLD THE FLAME",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "right",
+          "interval": 1.6
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "left",
+          "interval": 1.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 1,
+          "side": "right",
+          "interval": 1.2
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Whoa, look at that beam! I bet they can see it all the way back in Cinderby!"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "That's the first beacon lit. Highmere's next, if the cold doesn't get there first."
+    }
+  ],
+  "rewards": {
+    "xp": 120,
+    "unlockChapter": 6
+  }
+}

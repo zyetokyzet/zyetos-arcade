@@ -1,0 +1,1619 @@
+(function () {
+  const {
+    META_UPGRADES,
+    loadSave,
+    writeSave,
+    resetSave,
+    loadRunSave,
+    writeRunSave,
+    clearRunSave,
+    getMetaCost,
+    computeMetaMods,
+    AudioEngine,
+    Renderer,
+    createEnemy,
+    generateFloor,
+    UPGRADE_MAP,
+    rollUpgradeChoices,
+    computeMods
+  } = window.Tickfall;
+
+  const params = new URLSearchParams(window.location.search);
+  const launchedProperly = params.get("launcher") === "tickfall";
+
+  const lockOverlay = document.getElementById("lock-overlay");
+  const menuOverlay = document.getElementById("menu-overlay");
+  const workshopOverlay = document.getElementById("workshop-overlay");
+  const workshopGears = document.getElementById("workshop-gears");
+  const workshopGrid = document.getElementById("workshop-grid");
+  const workshopBtn = document.getElementById("workshop-btn");
+  const workshopCloseBtn = document.getElementById("workshop-close-btn");
+  const workshopResetBtn = document.getElementById("workshop-reset-btn");
+  const howtoOverlay = document.getElementById("howto-overlay");
+  const settingsOverlay = document.getElementById("settings-overlay");
+  const pauseOverlay = document.getElementById("pause-overlay");
+  const gameoverOverlay = document.getElementById("gameover-overlay");
+  const upgradeOverlay = document.getElementById("upgrade-overlay");
+  const draftFloorNum = document.getElementById("draft-floor-num");
+  const draftSub = document.getElementById("draft-sub");
+  const upgradeCards = document.getElementById("upgrade-cards");
+  const shopOverlay = document.getElementById("shop-overlay");
+  const shopGears = document.getElementById("shop-gears");
+  const shopGrid = document.getElementById("shop-grid");
+  const shopBtn = document.getElementById("shop-btn");
+  const draftShopBtn = document.getElementById("draft-shop-btn");
+  const shopCloseBtn = document.getElementById("shop-close-btn");
+  const buildOverlay = document.getElementById("build-overlay");
+  const buildList = document.getElementById("build-list");
+  const buildBtn = document.getElementById("build-btn");
+  const buildCloseBtn = document.getElementById("build-close-btn");
+  const upgradesCountDisplay = document.getElementById("upgrades-count-display");
+
+  const bossHud = document.getElementById("boss-hud");
+  const bossName = document.getElementById("boss-name");
+  const bossPhase = document.getElementById("boss-phase");
+  const bossBarFill = document.getElementById("boss-bar-fill");
+
+  const canvas = document.getElementById("game-canvas");
+  const hud = document.getElementById("hud");
+  const damageFlash = document.getElementById("damage-flash");
+  const floorVeil = document.getElementById("floor-veil");
+  const veilSub = document.getElementById("veil-sub");
+  const veilTitle = document.getElementById("veil-title");
+  const floorClearBanner = document.getElementById("floor-clear-banner");
+
+  const continueBtn = document.getElementById("continue-btn");
+  const menuContinueHint = document.getElementById("menu-continue-hint");
+  const startBtn = document.getElementById("start-btn");
+  const howtoBtn = document.getElementById("howto-btn");
+  const howtoCloseBtn = document.getElementById("howto-close-btn");
+  const settingsBtn = document.getElementById("settings-btn");
+  const settingsCloseBtn = document.getElementById("settings-close-btn");
+  const resumeBtn = document.getElementById("resume-btn");
+  const pauseRestartBtn = document.getElementById("pause-restart-btn");
+  const pauseMenuBtn = document.getElementById("pause-menu-btn");
+  const retryBtn = document.getElementById("retry-btn");
+  const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
+  const muteBtn = document.getElementById("mute-btn");
+  const muteIcon = document.getElementById("mute-icon");
+
+  const optAudio = document.getElementById("opt-audio");
+  const optShake = document.getElementById("opt-shake");
+  const optVignette = document.getElementById("opt-vignette");
+
+  const menuDeepest = document.getElementById("menu-deepest");
+  const menuGears = document.getElementById("menu-gears");
+  const menuGearsHint = document.getElementById("menu-gears-hint");
+  const menuBosses = document.getElementById("menu-bosses");
+  const floorDisplay = document.getElementById("floor-display");
+  const foesDisplay = document.getElementById("foes-display");
+  const killsDisplay = document.getElementById("kills-display");
+  const gearsDisplay = document.getElementById("gears-display");
+  const timerFrame = document.getElementById("timer-frame");
+  const timerDisplay = document.getElementById("timer-display");
+  const timerSub = document.getElementById("timer-sub");
+  const dashBarFill = document.getElementById("dash-bar-fill");
+
+  const statFloor = document.getElementById("stat-floor");
+  const statSurvived = document.getElementById("stat-survived");
+  const statKills = document.getElementById("stat-kills");
+  const statGears = document.getElementById("stat-gears");
+
+  const audio = new AudioEngine();
+  const renderer = new Renderer(canvas);
+
+  if (!launchedProperly) {
+    document.body.classList.add("overlay-open");
+    lockOverlay.classList.remove("hidden");
+    const previewFloor = generateFloor(1);
+    renderer.render({
+      room: previewFloor.room, hazards: [],
+      player: { x: 0, y: 120, vx: 0, vy: 0, radius: 17, angle: -Math.PI * 0.5, dashTime: 0, dashCooldown: 0, dashCooldownMax: 0.85, invulnTime: 0, recoil: 0 },
+      camera: { x: 0, y: 0, shakeX: 0, shakeY: 0 },
+      time: 0, timeLeft: 60, enemies: [], bullets: [], enemyBullets: [], gears: [], popups: [], particles: [], afterimages: [], ripples: [], dust: [],
+      mines: [], lightningArcs: [], freezeTime: 0, bufferReady: false,
+      mouseScreen: { x: 0, y: 0 }, started: false, paused: true, gameOver: false, settings: { shake: false, vignette: false }
+    });
+    return;
+  }
+
+  let save = loadSave();
+  let metaMods = computeMetaMods(save.meta);
+
+  function combineMods(owned) {
+    const m = computeMods(owned);
+    m.damageMult *= metaMods.damageMult;
+    m.fireRateMult *= metaMods.fireRateMult;
+    m.moveSpeedMult *= metaMods.moveSpeedMult;
+    m.dashCdMult *= metaMods.dashCdMult;
+    m.takenMult *= metaMods.takenMult;
+    m.gearMult *= metaMods.gearMult;
+    m.critChance = Math.min(0.95, m.critChance + metaMods.critChanceBonus);
+    return m;
+  }
+
+  menuOverlay.classList.remove("hidden");
+
+  function createPlayer() {
+    return {
+      x: 0, y: 195, vx: 0, vy: 0, radius: 17, angle: -Math.PI * 0.5,
+      speed: 295, accel: 2200, drag: 1650,
+      dashSpeed: 790, dashDuration: 0.16, dashTime: 0,
+      dashCooldownMax: Math.max(0.22, 0.85 * metaMods.dashCdMult), dashCooldown: 0,
+      dashDirX: 0, dashDirY: -1, afterimageTimer: 0,
+      fireCooldown: 0.21, fireTimer: 0, bulletDamage: 20, bulletSpeed: 640,
+      invulnTime: 0, recoil: 0
+    };
+  }
+
+  const initialData = generateFloor(1);
+  const state = {
+    room: initialData.room, hazards: initialData.hazards, player: createPlayer(),
+    camera: { x: 0, y: 40, shake: 0, shakeX: 0, shakeY: 0 },
+    time: 0, timeLeft: 60.0 + metaMods.startTimeBonus, elapsed: 0, tickAccum: 0,
+    floor: 1, deepestFloor: save.deepestFloor, kills: 0, gearsCollected: 0,
+    started: false, paused: false, gameOver: false, transitioning: false, modalOpen: false,
+    draftOpen: false, buildOpen: false, shopOpen: false, shopUnlocked: false, workshopOpen: false, draftChoices: [],
+    draftLockTime: 0, gameOverLockTime: 0,
+    ownedUpgrades: {}, mods: combineMods({}),
+    freezeTime: 0, chronoDashBuff: 0, shotCount: 0,
+    hitStreak: 0, killStreak: 0, momentumTimer: 0,
+    bufferReady: false, secondWindUsed: false,
+    mines: [], lightningArcs: [], nextEnemyId: 1,
+    flashAlpha: 0, hitStop: 0, settings: { shake: true, vignette: true },
+    keys: new Set(), mouseDown: false,
+    mouseScreen: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
+    enemies: [], bullets: [], enemyBullets: [], gears: [], popups: [], particles: [], afterimages: [], ripples: [],
+    dust: Array.from({ length: 42 }, (_, i) => ({
+      x: Math.random(), y: Math.random(), r: 0.9 + Math.random() * 1.9,
+      vy: 0.015 + Math.random() * 0.03, vx: (Math.random() - 0.5) * 0.008,
+      alpha: 0.15 + Math.random() * 0.35, color: i % 3 === 0 ? "#2ee6c5" : "#f2c14e"
+    }))
+  };
+
+  function getTotalUpgradeCount() {
+    let total = 0;
+    for (const k in state.ownedUpgrades) total += state.ownedUpgrades[k] || 0;
+    return total;
+  }
+
+  function persistProgress() {
+    save.deepestFloor = Math.max(save.deepestFloor, state.deepestFloor);
+    save.bestTime = Math.max(save.bestTime || 0, state.elapsed);
+    writeSave(save);
+  }
+
+  function persistRunState() {
+    if (!state.started || state.gameOver || state.timeLeft <= 0) return;
+    writeRunSave({
+      floor: state.floor,
+      timeLeft: state.timeLeft,
+      elapsed: state.elapsed,
+      kills: state.kills,
+      gearsCollected: state.gearsCollected,
+      ownedUpgrades: { ...state.ownedUpgrades },
+      bufferReady: Boolean(state.bufferReady),
+      secondWindUsed: Boolean(state.secondWindUsed),
+      shopUnlocked: Boolean(state.shopUnlocked),
+      savedAt: Date.now()
+    });
+  }
+
+  function syncMenuStats() {
+    menuDeepest.textContent = String(save.deepestFloor);
+    menuGears.textContent = String(save.gears);
+    menuGearsHint.textContent = `${save.gears} Gears`;
+    menuBosses.textContent = String(save.bossesDefeated || 0);
+    const savedRun = loadRunSave();
+    if (savedRun) {
+      continueBtn.classList.remove("hidden");
+      menuContinueHint.textContent = `Floor ${savedRun.floor} ? ${savedRun.timeLeft.toFixed(0)}s`;
+      startBtn.classList.remove("menu-btn-primary");
+    } else {
+      continueBtn.classList.add("hidden");
+      startBtn.classList.add("menu-btn-primary");
+    }
+  }
+
+  function renderWorkshop() {
+    workshopGears.textContent = String(save.gears);
+    workshopGrid.innerHTML = "";
+    for (const upg of META_UPGRADES) {
+      const level = save.meta[upg.id] || 0;
+      const isMax = level >= upg.maxLevel;
+      const cost = getMetaCost(upg, level);
+      const canBuy = !isMax && save.gears >= cost;
+
+      let pips = "";
+      for (let i = 0; i < upg.maxLevel; i++) {
+        pips += `<span class="workshop-pip${i < level ? " filled" : ""}"></span>`;
+      }
+
+      const item = document.createElement("div");
+      item.className = "workshop-item";
+      item.innerHTML =
+        `<div class="workshop-item-top">` +
+        `<div class="workshop-icon">${upg.icon}</div>` +
+        `<div class="workshop-title">${upg.name}</div>` +
+        `</div>` +
+        `<div class="workshop-desc">${upg.desc}</div>` +
+        `<div class="workshop-pips">${pips}</div>`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "workshop-buy-btn";
+      btn.disabled = !canBuy;
+      btn.textContent = isMax ? "MAXED" : `Upgrade (${cost} Gears)`;
+      btn.addEventListener("click", () => {
+        if (save.gears < cost || level >= upg.maxLevel) return;
+        save.gears -= cost;
+        save.meta[upg.id] = level + 1;
+        metaMods = computeMetaMods(save.meta);
+        state.mods = combineMods(state.ownedUpgrades);
+        writeSave(save);
+        audio.unlock();
+        audio.playWorkshopBuy();
+        renderWorkshop();
+        syncMenuStats();
+      });
+      item.appendChild(btn);
+      workshopGrid.appendChild(item);
+    }
+  }
+
+  function syncBodyClass() {
+    document.body.classList.toggle(
+      "overlay-open",
+      !state.started || state.paused || state.gameOver || state.modalOpen || state.draftOpen || state.buildOpen || state.shopOpen || state.workshopOpen
+    );
+  }
+
+  function getActiveBoss() {
+    for (const e of state.enemies) {
+      if (e.isBoss) return e;
+    }
+    return null;
+  }
+
+  const SHOP_ITEMS = [
+    { id: "chrono_vial", name: "Chrono Vial", icon: "?", cost: 20, desc: "Add +18.0 seconds immediately." },
+    { id: "buffer_shield", name: "Buffer Shield", icon: "?", cost: 35, desc: "Activate a Time Buffer hit shield." },
+    { id: "second_wind", name: "Second Wind", icon: "?", cost: 65, desc: "Refill an emergency Second Wind revive." },
+    { id: "mystery_rare", name: "Rare Cog", icon: "?", cost: 45, desc: "Gain 1 random Rare upgrade stack." },
+    { id: "grand_relic", name: "Grand Relic", icon: "?", cost: 85, desc: "Gain 1 random Legendary upgrade stack." },
+    { id: "cursed_bargain", name: "Cursed Bargain", icon: "?", cost: 55, desc: "Gain 1 random Cursed relic + 10.0s." }
+  ];
+
+  function grantRandomUpgrade(tier) {
+    const pool = window.Tickfall.UPGRADES.filter((u) => u.tier === tier);
+    if (pool.length === 0) return null;
+    const upg = pool[Math.floor(Math.random() * pool.length)];
+    state.ownedUpgrades[upg.id] = (state.ownedUpgrades[upg.id] || 0) + 1;
+    state.mods = combineMods(state.ownedUpgrades);
+    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+    return upg;
+  }
+
+  function renderShop() {
+    shopGears.textContent = String(save.gears);
+    shopGrid.innerHTML = "";
+    for (const item of SHOP_ITEMS) {
+      const canAfford = save.gears >= item.cost;
+      const card = document.createElement("div");
+      card.className = "workshop-item";
+      const alreadyShielded = item.id === "buffer_shield" && state.bufferReady;
+      const alreadyWind = item.id === "second_wind" && !state.secondWindUsed && state.mods.secondWind > 0;
+      const blocked = alreadyShielded || alreadyWind;
+      card.innerHTML =
+        `<div class="workshop-item-top"><span class="workshop-icon">${item.icon}</span><div><div class="workshop-title">${item.name}</div></div></div>` +
+        `<div class="workshop-desc">${item.desc}</div>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "workshop-buy-btn";
+      btn.disabled = !canAfford || blocked;
+      btn.textContent = blocked ? "ACTIVE" : `Buy ? ${item.cost} Gears`;
+      btn.addEventListener("click", () => {
+        if (save.gears < item.cost || blocked) return;
+        save.gears -= item.cost;
+        writeSave(save);
+        audio.playWorkshopBuy();
+        if (item.id === "chrono_vial") {
+          applyTimeDelta(18.0, state.player.x, state.player.y - 20);
+        } else if (item.id === "buffer_shield") {
+          state.bufferReady = true;
+          addPopup(state.player.x, state.player.y - 24, "BUFFER READY!", "#7be6ff", 1.1);
+        } else if (item.id === "second_wind") {
+          state.secondWindUsed = false;
+          if (state.mods.secondWind <= 0) {
+            state.ownedUpgrades.second_wind = (state.ownedUpgrades.second_wind || 0) + 1;
+            state.mods = combineMods(state.ownedUpgrades);
+          }
+          addPopup(state.player.x, state.player.y - 24, "SECOND WIND READY!", "#ffe18a", 1.1);
+        } else if (item.id === "mystery_rare") {
+          const u = grantRandomUpgrade("rare");
+          if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#6ec3ff", 1.15);
+        } else if (item.id === "grand_relic") {
+          const u = grantRandomUpgrade("legendary");
+          if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#ffe18a", 1.2);
+        } else if (item.id === "cursed_bargain") {
+          const u = grantRandomUpgrade("cursed");
+          applyTimeDelta(10.0, 0, 0);
+          if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#ff6b9a", 1.2);
+        }
+        persistRunState();
+        renderShop();
+        updateHud();
+      });
+      card.appendChild(btn);
+      shopGrid.appendChild(card);
+    }
+  }
+
+  function toggleShopOverlay(force) {
+    if (!state.started || state.gameOver || !state.shopUnlocked) return;
+    state.shopOpen = force !== undefined ? force : !state.shopOpen;
+    if (state.shopOpen) {
+      state.keys.clear(); state.mouseDown = false;
+      state.buildOpen = false; buildOverlay.classList.add("hidden");
+      renderShop();
+      shopOverlay.classList.remove("hidden");
+    } else {
+      shopOverlay.classList.add("hidden");
+    }
+    syncBodyClass();
+  }
+
+  function updateHud() {
+    const t = Math.max(0, state.timeLeft);
+    timerDisplay.textContent = t.toFixed(1);
+    floorDisplay.textContent = `F${state.floor} · ${state.room.name}`;
+    foesDisplay.textContent = String(state.enemies.length);
+    killsDisplay.textContent = String(state.kills);
+    gearsDisplay.textContent = String(state.gearsCollected);
+    upgradesCountDisplay.textContent = String(getTotalUpgradeCount());
+    shopBtn.classList.toggle("hidden", !state.shopUnlocked);
+    draftShopBtn.classList.toggle("hidden", !state.shopUnlocked);
+    syncMenuStats();
+
+    const boss = getActiveBoss();
+    if (boss && state.started && !state.gameOver) {
+      bossHud.classList.remove("hidden");
+      bossName.textContent = boss.name;
+      bossPhase.textContent = boss.phase === 2 ? "PHASE II" : "PHASE I";
+      bossBarFill.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+    } else {
+      bossHud.classList.add("hidden");
+    }
+
+    const gatePaused = state.room.gateOpen;
+    const frozen = state.freezeTime > 0 && !gatePaused;
+    timerFrame.classList.toggle("critical", !gatePaused && !frozen && t <= 10 && !state.gameOver);
+    timerFrame.classList.toggle("warning", !gatePaused && !frozen && t > 10 && t <= 20 && !state.gameOver);
+    if (gatePaused) timerSub.textContent = state.draftOpen ? "PAUSED · CHOOSE UPGRADE" : "PAUSED · GATE OPEN";
+    else if (frozen) timerSub.textContent = `TIME FROZEN · ${state.freezeTime.toFixed(1)}s`;
+    else if (t <= 10) timerSub.textContent = "TIME CRITICAL";
+    else if (t <= 20) timerSub.textContent = "RUNNING LOW";
+    else timerSub.textContent = "TIME IS LIFE";
+  }
+
+  function openUpgradeDraft() {
+    state.draftOpen = true;
+    state.draftLockTime = 3.0;
+    state.mouseDown = false;
+    state.keys.clear();
+    state.draftChoices = rollUpgradeChoices(state.floor, state.ownedUpgrades);
+    draftFloorNum.textContent = String(state.floor);
+    upgradeCards.innerHTML = "";
+    upgradeCards.classList.add("input-locked");
+    if (draftSub) {
+      draftSub.classList.add("is-locked");
+      draftSub.textContent = "Unlocks in 3s... (prevents accidental clicks)";
+    }
+
+    state.draftChoices.forEach((upg, idx) => {
+      const count = state.ownedUpgrades[upg.id] || 0;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.disabled = true;
+      card.className = `upgrade-card tier-${upg.tier}`;
+
+      const drawbackHtml = upg.drawback ? `<div class="upg-drawback">${upg.drawback}</div>` : "";
+      const stackHtml = count > 0 ? `<span class="upg-stack">×${count}</span>` : "";
+
+      card.innerHTML =
+        `<span class="upg-hotkey">${idx + 1}</span>` +
+        stackHtml +
+        `<div class="upg-icon">${upg.icon}</div>` +
+        `<div class="upg-tier">${upg.tier.toUpperCase()}</div>` +
+        `<div class="upg-name">${upg.name}</div>` +
+        `<div class="upg-desc">${upg.desc}</div>` +
+        drawbackHtml;
+
+      card.addEventListener("click", () => applyUpgrade(upg));
+      upgradeCards.appendChild(card);
+    });
+
+    upgradeOverlay.classList.remove("hidden");
+    updateHud();
+    syncBodyClass();
+  }
+
+  function applyUpgrade(upg) {
+    if (!upg || !state.draftOpen || state.draftLockTime > 0) return;
+    state.ownedUpgrades[upg.id] = (state.ownedUpgrades[upg.id] || 0) + 1;
+    state.mods = combineMods(state.ownedUpgrades);
+    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+
+    if (upg.id === "extra_wound") {
+      applyTimeDelta(8.0, state.player.x, state.player.y);
+    } else if (upg.id === "abyssal_toll") {
+      const prev = state.timeLeft;
+      state.timeLeft = Math.max(1.0, state.timeLeft - 12.0);
+      addPopup(state.player.x, state.player.y - 18, `-${(prev - state.timeLeft).toFixed(1)}s`, "#ff6b6b", 1.1);
+    } else if (upg.id === "time_buffer") {
+      state.bufferReady = true;
+      addPopup(state.player.x, state.player.y - 24, "BUFFER READY", "#7be6ff", 1.0);
+    }
+
+    audio.playUpgradePick(upg.tier);
+    state.draftOpen = false;
+    state.draftLockTime = 0;
+    state.draftChoices = [];
+    upgradeCards.classList.remove("input-locked");
+    if (draftSub) draftSub.classList.remove("is-locked");
+    upgradeOverlay.classList.add("hidden");
+    floorClearBanner.classList.remove("hidden");
+    addPopup(0, -40, `${upg.name.toUpperCase()}!`, upg.tier === "cursed" ? "#ff6b9a" : upg.tier === "legendary" ? "#ffe18a" : "#2ee6c5", 1.1);
+    persistRunState();
+    updateHud();
+    syncBodyClass();
+  }
+
+  function renderBuildList() {
+    buildList.innerHTML = "";
+    const entries = Object.entries(state.ownedUpgrades).filter(([, count]) => count > 0);
+    if (entries.length === 0) {
+      buildList.innerHTML = `<div class="build-empty">No upgrades yet. Clear a floor to draft your first upgrade.</div>`;
+      return;
+    }
+    const order = { cursed: 0, legendary: 1, rare: 2, common: 3 };
+    entries.sort((a, b) => {
+      const ua = UPGRADE_MAP[a[0]], ub = UPGRADE_MAP[b[0]];
+      if (!ua || !ub) return 0;
+      return (order[ua.tier] - order[ub.tier]) || ua.name.localeCompare(ub.name);
+    });
+    for (const [id, count] of entries) {
+      const upg = UPGRADE_MAP[id];
+      if (!upg) continue;
+      const item = document.createElement("div");
+      item.className = `build-item tier-${upg.tier}`;
+      item.innerHTML =
+        `<div class="build-item-icon">${upg.icon}</div>` +
+        `<div class="build-item-body">` +
+        `<div class="build-item-title"><span>${upg.name}</span><span class="build-item-count">×${count}</span></div>` +
+        `<div class="build-item-desc">${upg.desc}${upg.drawback ? ` (${upg.drawback})` : ""}</div>` +
+        `</div>`;
+      buildList.appendChild(item);
+    }
+  }
+
+  function toggleBuildOverlay(forceState) {
+    if (!state.started || state.gameOver || state.draftOpen) return;
+    const next = typeof forceState === "boolean" ? forceState : !state.buildOpen;
+    state.buildOpen = next;
+    if (next) {
+      state.keys.clear();
+      state.mouseDown = false;
+      renderBuildList();
+      buildOverlay.classList.remove("hidden");
+    } else {
+      buildOverlay.classList.add("hidden");
+    }
+    syncBodyClass();
+  }
+
+  function findSpawnPos(minPlayerDist = 175) {
+    const halfW = state.room.width * 0.5 - 52;
+    const halfH = state.room.height * 0.5 - 52;
+    for (let attempt = 0; attempt < 35; attempt++) {
+      const x = (Math.random() * 2 - 1) * halfW;
+      const y = (Math.random() * 2 - 1) * halfH;
+      if (Math.hypot(x - state.player.x, y - state.player.y) < minPlayerDist) continue;
+      let blocked = false;
+      for (const pl of state.room.pillars) {
+        if (x > pl.x - 32 && x < pl.x + pl.w + 32 && y > pl.y - 32 && y < pl.y + pl.h + 32) { blocked = true; break; }
+      }
+      if (!blocked) return { x, y };
+    }
+    return { x: 0, y: -halfH + 45 };
+  }
+
+  function loadFloor(floorNum) {
+    const gen = generateFloor(floorNum);
+    state.floor = floorNum;
+    state.deepestFloor = Math.max(state.deepestFloor, floorNum);
+    persistProgress();
+    state.room = gen.room; state.hazards = gen.hazards;
+    state.enemies = []; state.bullets = []; state.enemyBullets = []; state.gears = [];
+    state.popups = []; state.afterimages = []; state.ripples = [];
+    state.mines = []; state.lightningArcs = [];
+    state.freezeTime = 0; state.chronoDashBuff = 0;
+    state.bufferReady = state.mods.timeBuffer > 0;
+    floorClearBanner.classList.add("hidden");
+    upgradeOverlay.classList.add("hidden");
+    state.draftOpen = false;
+
+    state.player.x = 0; state.player.y = state.room.height * 0.5 - 64;
+    state.player.vx = 0; state.player.vy = 0; state.player.dashTime = 0; state.player.invulnTime = 0.7;
+    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+
+    for (const type of gen.enemySpecs) {
+      const isBossType = type.startsWith("boss_");
+      const pos = isBossType ? { x: 0, y: -110 } : findSpawnPos(200);
+      const enemy = createEnemy(type, pos.x, pos.y, floorNum);
+      enemy.id = state.nextEnemyId++;
+      enemy.frozenTime = 0;
+      enemy.slowTime = 0;
+      enemy.dashHit = false;
+      state.enemies.push(enemy);
+      if (isBossType) {
+        audio.playBossSpawn();
+        state.camera.shake = Math.max(state.camera.shake, 10);
+        addPopup(0, -180, enemy.name, "#ff8a6b", 1.8);
+      }
+    }
+    persistRunState();
+    if (!state.room.isBossFloor) {
+      const label = state.room.isEliteFloor ? `FLOOR ${floorNum} · SANCTUM` : `FLOOR ${floorNum}`;
+      addPopup(0, -30, label, state.room.isEliteFloor ? "#ffae6b" : "#ffe18a", 1.25);
+    }
+    updateHud();
+  }
+
+  function descendToNextFloor() {
+    if (state.transitioning) return;
+    state.transitioning = true; state.mouseDown = false;
+    audio.playDescend();
+    const nextFloor = state.floor + 1;
+    if (nextFloor % 10 === 0) veilSub.textContent = "BOSS CHAMBER";
+    else if (nextFloor % 5 === 0) veilSub.textContent = "ENTERING SANCTUM";
+    else veilSub.textContent = "DESCENDING DEEPER";
+    veilTitle.textContent = `FLOOR ${nextFloor}`;
+    floorVeil.classList.add("active");
+    setTimeout(() => {
+      loadFloor(nextFloor);
+      floorVeil.classList.remove("active");
+      setTimeout(() => { state.transitioning = false; }, 220);
+    }, 340);
+  }
+
+  function startRun() {
+    audio.unlock(); audio.playChime();
+    clearRunSave();
+    save.runsPlayed = (save.runsPlayed || 0) + 1;
+    writeSave(save);
+    state.started = true; state.paused = false; state.gameOver = false; state.modalOpen = false; state.transitioning = false;
+    state.draftOpen = false; state.buildOpen = false; state.shopOpen = false; state.shopUnlocked = false; state.workshopOpen = false; state.draftChoices = [];
+    state.ownedUpgrades = {}; state.mods = combineMods({});
+    state.freezeTime = 0; state.chronoDashBuff = 0; state.shotCount = 0;
+    state.hitStreak = 0; state.killStreak = 0; state.momentumTimer = 0;
+    state.bufferReady = false; state.secondWindUsed = false;
+    state.mines = []; state.lightningArcs = [];
+    state.player = createPlayer(); state.timeLeft = 60.0 + metaMods.startTimeBonus; state.elapsed = 0; state.tickAccum = 0;
+    state.kills = 0; state.gearsCollected = 0; state.flashAlpha = 0; state.hitStop = 0;
+    state.keys.clear(); state.mouseDown = false; damageFlash.style.opacity = "0";
+    menuOverlay.classList.add("hidden"); workshopOverlay.classList.add("hidden");
+    howtoOverlay.classList.add("hidden"); settingsOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden"); gameoverOverlay.classList.add("hidden");
+    upgradeOverlay.classList.add("hidden"); buildOverlay.classList.add("hidden"); shopOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    loadFloor(1); syncBodyClass();
+  }
+
+  function continueRun() {
+    const savedRun = loadRunSave();
+    if (!savedRun) {
+      syncMenuStats();
+      return;
+    }
+    audio.unlock(); audio.playChime();
+    state.started = true; state.paused = false; state.gameOver = false; state.modalOpen = false; state.transitioning = false;
+    state.draftOpen = false; state.buildOpen = false; state.workshopOpen = false; state.draftChoices = [];
+    state.draftLockTime = 0; state.gameOverLockTime = 0;
+    state.shopUnlocked = Boolean(savedRun.shopUnlocked);
+    state.ownedUpgrades = { ...savedRun.ownedUpgrades };
+    state.mods = combineMods(state.ownedUpgrades);
+    state.freezeTime = 0; state.chronoDashBuff = 0; state.shotCount = 0;
+    state.hitStreak = 0; state.killStreak = 0; state.momentumTimer = 0;
+    state.secondWindUsed = Boolean(savedRun.secondWindUsed);
+    state.mines = []; state.lightningArcs = [];
+    state.player = createPlayer();
+    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+    state.timeLeft = Math.max(1.0, savedRun.timeLeft);
+    state.elapsed = savedRun.elapsed || 0;
+    state.tickAccum = 0;
+    state.kills = savedRun.kills || 0;
+    state.gearsCollected = savedRun.gearsCollected || 0;
+    state.flashAlpha = 0; state.hitStop = 0;
+    state.keys.clear(); state.mouseDown = false; damageFlash.style.opacity = "0";
+    menuOverlay.classList.add("hidden"); workshopOverlay.classList.add("hidden");
+    howtoOverlay.classList.add("hidden"); settingsOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden"); gameoverOverlay.classList.add("hidden");
+    upgradeOverlay.classList.add("hidden"); buildOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    loadFloor(savedRun.floor);
+    state.bufferReady = Boolean(savedRun.bufferReady || state.mods.timeBuffer > 0);
+    persistRunState();
+    syncBodyClass();
+  }
+
+  function returnToMenu() {
+    if (state.started && !state.gameOver) persistRunState();
+    persistProgress();
+    state.started = false; state.paused = false; state.gameOver = false; state.modalOpen = false;
+    state.draftOpen = false; state.buildOpen = false; state.workshopOpen = false;
+    state.keys.clear(); state.mouseDown = false;
+    hud.classList.add("hidden"); bossHud.classList.add("hidden");
+    pauseOverlay.classList.add("hidden"); gameoverOverlay.classList.add("hidden");
+    upgradeOverlay.classList.add("hidden"); buildOverlay.classList.add("hidden");
+    workshopOverlay.classList.add("hidden");
+    floorClearBanner.classList.add("hidden"); menuOverlay.classList.remove("hidden");
+    updateHud(); syncBodyClass();
+  }
+
+  function triggerGameOver() {
+    if (state.mods.secondWind > 0 && !state.secondWindUsed) {
+      state.secondWindUsed = true;
+      state.timeLeft = 22.0;
+      state.enemyBullets = [];
+      state.player.invulnTime = 1.5;
+      state.camera.shake = Math.max(state.camera.shake, 14);
+      audio.playRewind();
+      burstParticles(state.player.x, state.player.y, 28, "#2ee6c5", "#ffe18a", 90, 290);
+      state.ripples.push({ x: state.player.x, y: state.player.y, radius: 14, maxRadius: 130, life: 0.5, maxLife: 0.5, color: "#ffe18a" });
+      addPopup(state.player.x, state.player.y - 34, "SECOND WIND! +22.0s", "#ffe18a", 1.4);
+      updateHud();
+      return;
+    }
+    clearRunSave();
+    state.shopUnlocked = false; state.shopOpen = false;
+    shopOverlay.classList.add("hidden"); shopBtn.classList.add("hidden"); draftShopBtn.classList.add("hidden");
+    persistProgress();
+    state.gameOver = true; state.gameOverLockTime = 3.0; state.timeLeft = 0; state.mouseDown = false; state.keys.clear();
+    retryBtn.disabled = true;
+    gameoverMenuBtn.disabled = true;
+    retryBtn.textContent = "Wind Again (3s)";
+    audio.playGameOver(); updateHud();
+    statFloor.textContent = String(state.floor);
+    statSurvived.textContent = `${state.elapsed.toFixed(1)}s`;
+    statKills.textContent = String(state.kills);
+    statGears.textContent = String(state.gearsCollected);
+    gameoverOverlay.classList.remove("hidden"); syncBodyClass();
+  }
+
+  function setPaused(paused) {
+    if (!state.started || state.gameOver || state.draftOpen || state.buildOpen) return;
+    state.paused = paused;
+    pauseOverlay.classList.toggle("hidden", !paused);
+    if (paused) { state.keys.clear(); state.mouseDown = false; persistRunState(); }
+    syncBodyClass();
+  }
+
+  function setMutedUI(muted) {
+    audio.setMuted(muted);
+    muteBtn.classList.toggle("muted", muted);
+    muteIcon.textContent = muted ? "✕" : "♪";
+    optAudio.checked = !muted;
+  }
+
+  function toggleMute() { audio.unlock(); setMutedUI(!audio.muted); }
+  function addPopup(x, y, text, color, life = 0.85) { state.popups.push({ x, y, vy: -46, text, color, life, maxLife: life }); }
+
+  function burstParticles(x, y, count, colorA, colorB, minSpd = 60, maxSpd = 210) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = minSpd + Math.random() * (maxSpd - minSpd);
+      state.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, size: 1.8 + Math.random() * 2.8, life: 0.2 + Math.random() * 0.28, maxLife: 0.48, color: i % 2 === 0 ? colorA : colorB });
+    }
+  }
+
+  function applyTimeDelta(delta, x, y) {
+    state.timeLeft = Math.max(0, state.timeLeft + delta);
+    if (delta > 0) addPopup(x, y - 16, `+${delta.toFixed(1)}s`, "#2ee6c5", 0.82);
+    else if (delta < 0) addPopup(x, y - 18, `${delta.toFixed(1)}s`, "#ff6b6b", 0.92);
+  }
+
+  function damagePlayer(penalty) {
+    const p = state.player;
+    if (p.invulnTime > 0 || p.dashTime > 0 || state.gameOver || state.room.gateOpen) return;
+    if (state.bufferReady) {
+      state.bufferReady = false;
+      p.invulnTime = 0.9 + state.mods.invulnBonus;
+      audio.playShieldBlock();
+      state.ripples.push({ x: p.x, y: p.y, radius: 14, maxRadius: 84, life: 0.36, maxLife: 0.36, color: "#7be6ff" });
+      burstParticles(p.x, p.y, 12, "#7be6ff", "#ffffff", 70, 190);
+      addPopup(p.x, p.y - 24, "BLOCKED!", "#7be6ff", 0.95);
+      return;
+    }
+    const scaled = Math.max(0.5, penalty * state.mods.takenMult);
+    state.killStreak = 0;
+    state.hitStreak = 0;
+    p.invulnTime = 0.85 + state.mods.invulnBonus;
+    state.flashAlpha = 0.9; state.camera.shake = Math.max(state.camera.shake, 11);
+    audio.playPlayerHurt();
+    burstParticles(p.x, p.y, 14, "#ff5b5b", "#ffe18a", 80, 220);
+    state.ripples.push({ x: p.x, y: p.y, radius: 14, maxRadius: 72, life: 0.34, maxLife: 0.34, color: "#ff5b5b" });
+    applyTimeDelta(-scaled, p.x, p.y);
+    if (state.timeLeft <= 0) triggerGameOver();
+  }
+
+  function spawnPlayerBolt(x, y, angle, damage, speed, radius, extra = {}) {
+    const isCrit = extra.forceCrit ? true : Math.random() < state.mods.critChance;
+    const finalDmg = isCrit ? damage * state.mods.critMult : damage;
+    state.bullets.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius,
+      damage: finalDmg,
+      baseDamage: damage,
+      life: extra.life || 1.4,
+      pierceLeft: (extra.pierceBonus || 0) + state.mods.pierce,
+      bouncesLeft: extra.noBounce ? 0 : state.mods.bounces,
+      bounceCount: 0,
+      isCrit,
+      vamp: !!extra.vamp,
+      hitIds: new Set()
+    });
+  }
+
+  function fireBullet() {
+    const p = state.player;
+    const m = state.mods;
+    state.shotCount += 1;
+
+    const dmg = Math.max(4, p.bulletDamage * m.damageMult);
+    const spd = p.bulletSpeed * m.bulletSpeedMult;
+    const rad = 5.5 * m.bulletSizeMult;
+    const mx = p.x + Math.cos(p.angle) * (p.radius + 16);
+    const my = p.y + Math.sin(p.angle) * (p.radius + 16);
+    const vamp = m.vampiricChime > 0 && state.shotCount % 10 === 0;
+
+    const count = 1 + m.extraBolts;
+    const spreadStep = Math.min(0.22, 0.14 + count * 0.01);
+    for (let i = 0; i < count; i++) {
+      const offset = (i - (count - 1) * 0.5) * spreadStep;
+      spawnPlayerBolt(mx, my, p.angle + offset, dmg, spd, rad, { vamp: vamp && i === 0 });
+    }
+
+    if (m.gildedTempest > 0 && state.shotCount % 4 === 0) {
+      for (let k = 0; k < 8; k++) {
+        const a = p.angle + (k * Math.PI) / 4;
+        spawnPlayerBolt(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, a, dmg * 0.65, spd * 0.9, rad * 0.85, { life: 0.95 });
+      }
+      state.ripples.push({ x: p.x, y: p.y, radius: 12, maxRadius: 56, life: 0.24, maxLife: 0.24, color: "#ffe18a" });
+    }
+
+    const momentumBoost = m.momentumEngine > 0 ? Math.min(0.45, state.hitStreak * 0.05 * m.momentumEngine) : 0;
+    const chronoBoost = state.chronoDashBuff > 0 ? 0.35 * m.chronoDash : 0;
+    const totalRate = Math.max(0.35, m.fireRateMult + momentumBoost + chronoBoost);
+    p.fireTimer = Math.max(0.055, p.fireCooldown / totalRate);
+    p.recoil = 6.5; state.camera.shake = Math.max(state.camera.shake, 2.2); audio.playShoot();
+
+    for (let i = 0; i < 4; i++) {
+      const a = p.angle + (Math.random() - 0.5) * 0.8, pspd = 80 + Math.random() * 110;
+      state.particles.push({ x: mx, y: my, vx: Math.cos(a) * pspd, vy: Math.sin(a) * pspd, size: 1.8 + Math.random() * 1.5, life: 0.14, maxLife: 0.14, color: i % 2 === 0 ? "#2ee6c5" : "#ffe18a" });
+    }
+  }
+
+  function handleEnemyKill(e) {
+    const realIndex = state.enemies.indexOf(e);
+    if (realIndex === -1) return;
+    state.enemies.splice(realIndex, 1);
+    const m = state.mods;
+    state.kills += 1;
+    state.killStreak += 1;
+
+    if (e.isBoss) {
+      audio.playBossDefeat();
+      save.bossesDefeated = (save.bossesDefeated || 0) + 1;
+      state.hitStop = 0.09;
+      state.camera.shake = Math.max(state.camera.shake, 18);
+      burstParticles(e.x, e.y, 48, "#f2c14e", "#2ee6c5", 90, 340);
+      state.ripples.push({ x: e.x, y: e.y, radius: 20, maxRadius: 210, life: 0.65, maxLife: 0.65, color: "#ffe18a" });
+      addPopup(e.x, e.y - 42, "BOSS DEFEATED!", "#ffe18a", 1.5);
+    } else {
+      audio.playEnemyKill();
+      state.hitStop = 0.025;
+      state.camera.shake = Math.max(state.camera.shake, e.type === "brute" ? 9 : 5.5);
+      burstParticles(e.x, e.y, e.type === "brute" ? 22 : 14, "#f2c14e", "#2ee6c5", 70, 240);
+      state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: e.type === "brute" ? 72 : 48, life: 0.28, maxLife: 0.28, color: "#f2c14e" });
+    }
+
+    const timeGain = Math.max(0.3, e.timeReward + m.killTimeBonus + (e.type === "brute" ? m.bruteTimeBonus : 0));
+    applyTimeDelta(timeGain, e.x, e.y);
+
+    if (m.streakBonus > 0 && state.killStreak % 3 === 0) {
+      applyTimeDelta(m.streakBonus, state.player.x, state.player.y - 26);
+      addPopup(state.player.x, state.player.y - 44, `STREAK ×${state.killStreak}!`, "#ffe18a", 0.95);
+    }
+
+    let gearCount = e.gears + m.guaranteedExtraGears;
+    if (m.extraGearChance > 0 && Math.random() < Math.min(1, m.extraGearChance)) gearCount += 1;
+    gearCount = Math.round(gearCount * m.gearMult);
+    for (let g = 0; g < gearCount; g++) {
+      const a = Math.random() * Math.PI * 2, spd = 55 + Math.random() * (e.isBoss ? 180 : 85);
+      state.gears.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, phase: Math.random() * Math.PI * 2 });
+    }
+
+    if (e.isBoss) {
+      // Clear any remaining boss minions immediately on boss defeat
+      for (const minion of state.enemies) {
+        burstParticles(minion.x, minion.y, 10, "#2ee6c5", "#ffe18a", 50, 150);
+      }
+      state.enemies = [];
+      state.enemyBullets = [];
+      persistProgress();
+    }
+
+    if (m.explosiveCogs > 0) {
+      const expR = 90 + m.explosiveCogs * 18;
+      const expDmg = 26 * m.explosiveCogs * m.damageMult;
+      state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: expR, life: 0.3, maxLife: 0.3, color: "#ff9c42" });
+      burstParticles(e.x, e.y, 12, "#ff9c42", "#ffe18a", 80, 220);
+      for (const o of state.enemies.slice()) {
+        if (!o || o.hp <= 0) continue;
+        if (Math.hypot(o.x - e.x, o.y - e.y) <= expR + o.radius) {
+          o.hp -= expDmg; o.hitFlash = 0.09;
+          if (o.hp <= 0) handleEnemyKill(o);
+        }
+      }
+    }
+
+    if (m.reapersShock > 0) {
+      const sr = 125 + m.reapersShock * 25;
+      const sdmg = 32 * m.reapersShock * m.damageMult;
+      state.ripples.push({ x: e.x, y: e.y, radius: 14, maxRadius: sr, life: 0.38, maxLife: 0.38, color: "#2ee6c5" });
+      for (const o of state.enemies.slice()) {
+        if (!o || o.hp <= 0) continue;
+        if (Math.hypot(o.x - e.x, o.y - e.y) <= sr + o.radius) {
+          o.hp -= sdmg; o.hitFlash = 0.09;
+          if (o.hp <= 0) handleEnemyKill(o);
+        }
+      }
+    }
+
+    if (m.masterClockwork > 0) {
+      const dmg = 16 * m.damageMult * m.masterClockwork;
+      for (let k = 0; k < 4; k++) {
+        const a = Math.random() * Math.PI * 2;
+        spawnPlayerBolt(e.x, e.y, a, dmg, 540, 5.0, { pierceBonus: 2, noBounce: true, life: 0.9 });
+      }
+    }
+  }
+
+  function applyEnemyDamage(e, index, dmg, isCrit) {
+    if (!e || e.hp <= 0 || state.enemies.indexOf(e) === -1) return;
+    e.hp -= dmg;
+    e.hitFlash = 0.09;
+    state.hitStreak += 1;
+    state.momentumTimer = 2.4;
+
+    if (e.isBoss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+      e.phase = 2;
+      e.fireCooldown *= 0.78;
+      e.speed *= 1.24;
+      audio.playBossPhase();
+      state.camera.shake = Math.max(state.camera.shake, 12);
+      state.ripples.push({ x: e.x, y: e.y, radius: 22, maxRadius: 190, life: 0.5, maxLife: 0.5, color: "#ff5b5b" });
+      addPopup(e.x, e.y - 54, "PHASE II!", "#ff6b6b", 1.2);
+      // Spawn 2 helper minions
+      const helperType = e.type === "boss_warden" ? "cogwalker" : "springskitter";
+      for (let s = 0; s < 2; s++) {
+        const pos = findSpawnPos(140);
+        const m = createEnemy(helperType, pos.x, pos.y, state.floor);
+        m.id = state.nextEnemyId++;
+        m.frozenTime = 0; m.slowTime = 0; m.dashHit = false;
+        state.enemies.push(m);
+      }
+    }
+
+    if (isCrit) {
+      audio.playCrit();
+      addPopup(e.x, e.y - 16, `${Math.round(dmg)}!`, "#ffe18a", 0.55);
+      if (state.mods.eternalHand > 0) {
+        e.frozenTime = Math.max(e.frozenTime || 0, e.isBoss ? 0.35 : 1.2);
+        applyTimeDelta(0.6 * state.mods.eternalHand, e.x, e.y - 26);
+      }
+    }
+
+    if (e.hp <= 0) {
+      handleEnemyKill(e, index);
+    } else {
+      audio.playEnemyHit();
+      if (state.mods.chainLightning > 0 && Math.random() < 0.28) {
+        let nearest = null, bestD = 220, nearestIdx = -1;
+        for (let k = 0; k < state.enemies.length; k++) {
+          const o = state.enemies[k];
+          if (o.id === e.id || o.spawnTimer > 0) continue;
+          const d = Math.hypot(o.x - e.x, o.y - e.y);
+          if (d < bestD) { bestD = d; nearest = o; nearestIdx = k; }
+        }
+        if (nearest) {
+          state.lightningArcs.push({ x1: e.x, y1: e.y, x2: nearest.x, y2: nearest.y, life: 0.16, maxLife: 0.16 });
+          nearest.hp -= dmg * 0.5 * state.mods.chainLightning;
+          nearest.hitFlash = 0.1;
+          if (nearest.hp <= 0) handleEnemyKill(nearest, nearestIdx);
+        }
+      }
+    }
+  }
+
+  function pointInRect(x, y, r, rect) {
+    const cx = Math.max(rect.x, Math.min(x, rect.x + rect.w));
+    const cy = Math.max(rect.y, Math.min(y, rect.y + rect.h));
+    const dx = x - cx, dy = y - cy;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  function resolveCircleVsAABB(entity, rect) {
+    const cx = Math.max(rect.x, Math.min(entity.x, rect.x + rect.w));
+    const cy = Math.max(rect.y, Math.min(entity.y, rect.y + rect.h));
+    const dx = entity.x - cx, dy = entity.y - cy, distSq = dx * dx + dy * dy;
+    if (distSq < entity.radius * entity.radius) {
+      if (distSq > 0.0001) {
+        const dist = Math.sqrt(distSq), overlap = entity.radius - dist;
+        entity.x += (dx / dist) * overlap; entity.y += (dy / dist) * overlap;
+      } else {
+        const l = entity.x - rect.x, r = rect.x + rect.w - entity.x, t = entity.y - rect.y, b = rect.y + rect.h - entity.y;
+        const m = Math.min(l, r, t, b);
+        if (m === l) entity.x = rect.x - entity.radius;
+        else if (m === r) entity.x = rect.x + rect.w + entity.radius;
+        else if (m === t) entity.y = rect.y - entity.radius;
+        else entity.y = rect.y + rect.h + entity.radius;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function clampToRoom(entity) {
+    let hit = false;
+    const hw = state.room.width * 0.5 - entity.radius, hh = state.room.height * 0.5 - entity.radius;
+    if (entity.x < -hw) { entity.x = -hw; entity.vx = Math.max(0, entity.vx); hit = true; }
+    if (entity.x > hw) { entity.x = hw; entity.vx = Math.min(0, entity.vx); hit = true; }
+    if (entity.y < -hh) { entity.y = -hh; entity.vy = Math.max(0, entity.vy); hit = true; }
+    if (entity.y > hh) { entity.y = hh; entity.vy = Math.min(0, entity.vy); hit = true; }
+    return hit;
+  }
+
+  function getMoveInput() {
+    let mx = 0, my = 0;
+    if (state.keys.has("KeyW") || state.keys.has("ArrowUp")) my -= 1;
+    if (state.keys.has("KeyS") || state.keys.has("ArrowDown")) my += 1;
+    if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) mx -= 1;
+    if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) mx += 1;
+    const len = Math.hypot(mx, my);
+    if (len > 0) { mx /= len; my /= len; }
+    return { mx, my };
+  }
+
+  function triggerDash() {
+    const p = state.player;
+    const m = state.mods;
+    if (p.dashCooldown > 0 || p.dashTime > 0) return;
+    const { mx, my } = getMoveInput();
+    if (mx !== 0 || my !== 0) { p.dashDirX = mx; p.dashDirY = my; }
+    else { p.dashDirX = Math.cos(p.angle); p.dashDirY = Math.sin(p.angle); }
+    p.dashTime = p.dashDuration;
+    p.dashCooldownMax = Math.max(0.22, 0.85 * m.dashCdMult);
+    p.dashCooldown = p.dashCooldownMax;
+    for (const e of state.enemies) e.dashHit = false;
+
+    state.camera.shake = Math.max(state.camera.shake, 4.5); audio.playDash();
+    state.ripples.push({ x: p.x, y: p.y, radius: 12, maxRadius: 58, life: 0.28, maxLife: 0.28 });
+    burstParticles(p.x, p.y, 10, "#2ee6c5", "#f2c14e", 60, 175);
+
+    if (m.chronoDash > 0) state.chronoDashBuff = 1.8;
+
+    if (m.frostDash > 0) {
+      for (const e of state.enemies) {
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 170) e.slowTime = Math.max(e.slowTime || 0, 2.2);
+      }
+      state.ripples.push({ x: p.x, y: p.y, radius: 18, maxRadius: 170, life: 0.35, maxLife: 0.35, color: "#6ec3ff" });
+    }
+
+    if (m.freezeOnDash > 0 && !state.room.gateOpen) {
+      state.freezeTime = Math.max(state.freezeTime, m.freezeOnDash);
+      audio.playFreeze();
+      addPopup(p.x, p.y - 26, "TIME FROZEN!", "#8efff0", 0.9);
+      state.ripples.push({ x: p.x, y: p.y, radius: 16, maxRadius: 140, life: 0.42, maxLife: 0.42, color: "#8efff0" });
+    }
+
+    if (m.zeroPointMine > 0) {
+      state.mines.push({ x: p.x, y: p.y, radius: 95, fuse: 2.2, damage: 48 * m.zeroPointMine * m.damageMult });
+    }
+  }
+
+  continueBtn.addEventListener("click", continueRun);
+  startBtn.addEventListener("click", startRun);
+  window.addEventListener("pagehide", () => { if (state.started && !state.gameOver) persistRunState(); });
+  workshopBtn.addEventListener("click", () => {
+    state.workshopOpen = true;
+    menuOverlay.classList.add("hidden");
+    renderWorkshop();
+    workshopOverlay.classList.remove("hidden");
+    syncBodyClass();
+  });
+  workshopCloseBtn.addEventListener("click", () => {
+    state.workshopOpen = false;
+    workshopOverlay.classList.add("hidden");
+    menuOverlay.classList.remove("hidden");
+    syncMenuStats();
+    syncBodyClass();
+  });
+  workshopResetBtn.addEventListener("click", () => {
+    if (!window.confirm("Reset all saved gears, unlocks, and deepest floor?")) return;
+    save = resetSave();
+    metaMods = computeMetaMods(save.meta);
+    state.deepestFloor = 1;
+    state.mods = combineMods(state.ownedUpgrades);
+    renderWorkshop();
+    syncMenuStats();
+  });
+
+  howtoBtn.addEventListener("click", () => { state.modalOpen = true; menuOverlay.classList.add("hidden"); howtoOverlay.classList.remove("hidden"); syncBodyClass(); });
+  howtoCloseBtn.addEventListener("click", () => { state.modalOpen = false; howtoOverlay.classList.add("hidden"); menuOverlay.classList.remove("hidden"); syncBodyClass(); });
+  settingsBtn.addEventListener("click", () => { state.modalOpen = true; menuOverlay.classList.add("hidden"); settingsOverlay.classList.remove("hidden"); syncBodyClass(); });
+  settingsCloseBtn.addEventListener("click", () => { state.modalOpen = false; settingsOverlay.classList.add("hidden"); menuOverlay.classList.remove("hidden"); syncBodyClass(); });
+  optAudio.addEventListener("change", () => setMutedUI(!optAudio.checked));
+  optShake.addEventListener("change", () => { state.settings.shake = optShake.checked; });
+  optVignette.addEventListener("change", () => { state.settings.vignette = optVignette.checked; });
+
+  buildBtn.addEventListener("click", () => toggleBuildOverlay());
+  buildCloseBtn.addEventListener("click", () => toggleBuildOverlay(false));
+  shopBtn.addEventListener("click", () => toggleShopOverlay());
+  draftShopBtn.addEventListener("click", () => toggleShopOverlay(true));
+  shopCloseBtn.addEventListener("click", () => toggleShopOverlay(false));
+
+  resumeBtn.addEventListener("click", () => setPaused(false));
+  pauseRestartBtn.addEventListener("click", startRun);
+  pauseMenuBtn.addEventListener("click", returnToMenu);
+  retryBtn.addEventListener("click", startRun);
+  gameoverMenuBtn.addEventListener("click", returnToMenu);
+  muteBtn.addEventListener("click", toggleMute);
+
+  window.addEventListener("resize", () => renderer.resize());
+  window.addEventListener("mousemove", (e) => { state.mouseScreen.x = e.clientX; state.mouseScreen.y = e.clientY; });
+  window.addEventListener("mousedown", (e) => {
+    if (e.button === 0 && state.started && !state.paused && !state.gameOver && !state.transitioning && !state.draftOpen && !state.buildOpen && !state.shopOpen && !state.workshopOpen) {
+      audio.unlock(); state.mouseDown = true;
+    }
+  });
+  window.addEventListener("mouseup", (e) => { if (e.button === 0) state.mouseDown = false; });
+
+  window.addEventListener("keydown", (e) => {
+    const code = e.code;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(code)) e.preventDefault();
+    if (code === "KeyM") { toggleMute(); return; }
+
+    if (state.shopOpen && (code === "Escape" || code === "KeyB")) {
+      toggleShopOverlay(false);
+      return;
+    }
+    if (state.draftOpen) {
+      if (state.draftLockTime > 0) return;
+      if (code === "Digit1" && state.draftChoices[0]) applyUpgrade(state.draftChoices[0]);
+      else if (code === "Digit2" && state.draftChoices[1]) applyUpgrade(state.draftChoices[1]);
+      else if (code === "Digit3" && state.draftChoices[2]) applyUpgrade(state.draftChoices[2]);
+      return;
+    }
+
+    if (code === "Tab" && state.started && !state.gameOver && !state.paused) {
+      toggleBuildOverlay();
+      return;
+    }
+    if (code === "KeyB" && state.started && !state.gameOver && !state.paused && state.shopUnlocked) {
+      toggleShopOverlay();
+      return;
+    }
+
+    if (code === "Escape" || code === "KeyP") {
+      if (state.workshopOpen) {
+        state.workshopOpen = false;
+        workshopOverlay.classList.add("hidden");
+        menuOverlay.classList.remove("hidden");
+        syncBodyClass();
+      } else if (state.shopOpen) {
+        toggleShopOverlay(false);
+      } else if (state.buildOpen) {
+        toggleBuildOverlay(false);
+      } else if (state.modalOpen) {
+        state.modalOpen = false; howtoOverlay.classList.add("hidden"); settingsOverlay.classList.add("hidden");
+        menuOverlay.classList.remove("hidden"); syncBodyClass();
+      } else if (state.started && !state.gameOver) {
+        setPaused(!state.paused);
+      }
+      return;
+    }
+
+    if (!state.started && !state.modalOpen && !state.workshopOpen && code === "Enter") { startRun(); return; }
+    if (state.gameOver && state.gameOverLockTime <= 0 && (code === "Enter" || code === "KeyR")) { startRun(); return; }
+    state.keys.add(code);
+    if (state.started && !state.paused && !state.gameOver && !state.transitioning && !state.buildOpen && code === "Space") triggerDash();
+  });
+  window.addEventListener("keyup", (e) => state.keys.delete(e.code));
+  window.addEventListener("blur", () => { state.keys.clear(); state.mouseDown = false; });
+
+  function update(dt) {
+    state.time += dt;
+    for (const d of state.dust) {
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.y > 1.02) { d.y = -0.02; d.x = Math.random(); }
+      if (d.x < -0.02) d.x = 1.02; if (d.x > 1.02) d.x = -0.02;
+    }
+    if (state.flashAlpha > 0) {
+      state.flashAlpha = Math.max(0, state.flashAlpha - dt * 3.2);
+      damageFlash.style.opacity = String(state.flashAlpha.toFixed(3));
+    }
+    if (state.draftOpen && state.draftLockTime > 0) {
+      const prevSec = Math.ceil(state.draftLockTime);
+      state.draftLockTime = Math.max(0, state.draftLockTime - dt);
+      const nextSec = Math.ceil(state.draftLockTime);
+      if (state.draftLockTime <= 0) {
+        upgradeCards.classList.remove("input-locked");
+        const cards = upgradeCards.querySelectorAll(".upgrade-card");
+        for (const c of cards) c.disabled = false;
+        if (draftSub) {
+          draftSub.classList.remove("is-locked");
+          draftSub.innerHTML = 'Pick 1 of 3 clockwork modifications (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) to unlock the gate.';
+        }
+      } else if (nextSec !== prevSec && draftSub) {
+        draftSub.textContent = `Unlocks in ${nextSec}s... (prevents accidental clicks)`;
+      }
+    }
+    if (state.gameOver && state.gameOverLockTime > 0) {
+      const prevSec = Math.ceil(state.gameOverLockTime);
+      state.gameOverLockTime = Math.max(0, state.gameOverLockTime - dt);
+      const nextSec = Math.ceil(state.gameOverLockTime);
+      if (state.gameOverLockTime <= 0) {
+        retryBtn.disabled = false;
+        gameoverMenuBtn.disabled = false;
+        retryBtn.textContent = "Wind Again (Enter)";
+      } else if (nextSec !== prevSec) {
+        retryBtn.textContent = `Wind Again (${nextSec}s)`;
+      }
+    }
+    if (!state.started || state.paused || state.gameOver || state.transitioning || state.draftOpen || state.buildOpen || state.shopOpen || state.workshopOpen) {
+      if (!state.draftOpen && !state.buildOpen && !state.paused) {
+        state.camera.x = Math.sin(state.time * 0.25) * 18;
+        state.camera.y = Math.cos(state.time * 0.2) * 12;
+      }
+      return;
+    }
+    if (state.hitStop > 0) { state.hitStop = Math.max(0, state.hitStop - dt); return; }
+
+    if (state.freezeTime > 0) state.freezeTime = Math.max(0, state.freezeTime - dt);
+    if (state.chronoDashBuff > 0) state.chronoDashBuff = Math.max(0, state.chronoDashBuff - dt);
+    if (state.momentumTimer > 0) {
+      state.momentumTimer -= dt;
+      if (state.momentumTimer <= 0) state.hitStreak = 0;
+    }
+
+    const worldFrozen = state.freezeTime > 0;
+    if (!state.room.gateOpen && !worldFrozen) {
+      state.elapsed += dt;
+      state.timeLeft = Math.max(0, state.timeLeft - dt * state.mods.drainRate);
+      if (state.timeLeft <= 0) { triggerGameOver(); return; }
+      const urgency = Math.max(0, Math.min(1, (20 - state.timeLeft) / 16));
+      const tickInterval = state.timeLeft <= 5 ? 0.22 : state.timeLeft <= 10 ? 0.34 : state.timeLeft <= 20 ? 0.56 : 1.0;
+      state.tickAccum += dt;
+      if (state.tickAccum >= tickInterval) { state.tickAccum = 0; audio.playTick(0.32 + urgency * 0.45, urgency); }
+    }
+    updateHud();
+
+    const p = state.player;
+    const m = state.mods;
+    const { mx, my } = getMoveInput();
+    const isMoving = mx !== 0 || my !== 0;
+
+    if (p.dashCooldown > 0) {
+      const cdRate = 1 + (isMoving ? m.kineticDash : 0);
+      p.dashCooldown = Math.max(0, p.dashCooldown - dt * cdRate);
+    }
+    if (p.fireTimer > 0) p.fireTimer = Math.max(0, p.fireTimer - dt);
+    if (p.invulnTime > 0) p.invulnTime = Math.max(0, p.invulnTime - dt);
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 42);
+    dashBarFill.style.width = `${p.dashCooldown <= 0 ? 100 : Math.max(0, (1 - p.dashCooldown / p.dashCooldownMax) * 100)}%`;
+
+    const wmx = state.mouseScreen.x - renderer.width * 0.5 + state.camera.x;
+    const wmy = state.mouseScreen.y - renderer.height * 0.5 + state.camera.y;
+    p.angle = Math.atan2(wmy - p.y, wmx - p.x);
+    if (state.mouseDown && p.fireTimer <= 0) fireBullet();
+
+    const moveSpeed = p.speed * m.moveSpeedMult;
+    const dashSpeed = p.dashSpeed * m.dashSpeedMult;
+
+    if (p.dashTime > 0) {
+      p.dashTime = Math.max(0, p.dashTime - dt);
+      p.vx = p.dashDirX * dashSpeed; p.vy = p.dashDirY * dashSpeed;
+      p.afterimageTimer -= dt;
+      if (p.afterimageTimer <= 0) {
+        p.afterimageTimer = 0.028;
+        state.afterimages.push({ x: p.x, y: p.y, angle: p.angle, radius: p.radius * 0.96, life: 0.22, maxLife: 0.22 });
+      }
+      if (m.aftershockDash > 0) {
+        for (const e of state.enemies.slice()) {
+          if (!e || e.hp <= 0 || e.spawnTimer > 0 || e.dashHit) continue;
+          if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius + 10) {
+            e.dashHit = true;
+            applyEnemyDamage(e, state.enemies.indexOf(e), 28 * m.aftershockDash * m.damageMult, false);
+          }
+        }
+      }
+    } else {
+      if (isMoving) {
+        p.vx += mx * p.accel * dt; p.vy += my * p.accel * dt;
+        const spd = Math.hypot(p.vx, p.vy);
+        if (spd > moveSpeed) { p.vx = (p.vx / spd) * moveSpeed; p.vy = (p.vy / spd) * moveSpeed; }
+      } else {
+        const spd = Math.hypot(p.vx, p.vy);
+        if (spd > 0) { const nxt = Math.max(0, spd - p.drag * dt); p.vx = (p.vx / spd) * nxt; p.vy = (p.vy / spd) * nxt; }
+      }
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    let bumpedHard = clampToRoom(p) && p.dashTime > 0;
+    for (const pillar of state.room.pillars) if (resolveCircleVsAABB(p, pillar) && p.dashTime > 0) bumpedHard = true;
+    if (bumpedHard) { p.dashTime = 0; state.camera.shake = Math.max(state.camera.shake, 5); audio.playWallBump(); }
+
+    if (state.room.gateOpen) {
+      const hh = state.room.height * 0.5;
+      if (Math.abs(p.x) < state.room.gateWidth * 0.45 && p.y <= -hh + p.radius + 14) { descendToNextFloor(); return; }
+    }
+
+    if (!state.room.gateOpen && !worldFrozen) {
+      for (const h of state.hazards) {
+        if (h.type === "saw") {
+          h.x += h.dir * h.speed * dt;
+          if (h.x > h.x2) { h.x = h.x2; h.dir = -1; }
+          if (h.x < h.x1) { h.x = h.x1; h.dir = 1; }
+          h.spin += dt * 7.5 * h.dir;
+          if (Math.hypot(p.x - h.x, p.y - h.y) < p.radius + h.radius - 3) damagePlayer(h.penalty);
+        } else if (h.type === "vent") {
+          h.timer = (h.timer + dt) % h.cycle;
+          h.state = h.timer < 2.2 ? "idle" : h.timer < 3.1 ? "warn" : "active";
+          if (h.state === "active" && Math.hypot(p.x - h.x, p.y - h.y) < h.radius + p.radius * 0.4) damagePlayer(h.penalty);
+        }
+      }
+    }
+
+    const halfW = state.room.width * 0.5, halfH = state.room.height * 0.5;
+
+    // Update time-mines
+    for (let i = state.mines.length - 1; i >= 0; i--) {
+      const mine = state.mines[i];
+      mine.fuse -= dt;
+      let triggered = mine.fuse <= 0;
+      if (!triggered) {
+        for (const e of state.enemies) {
+          if (e.spawnTimer <= 0 && Math.hypot(e.x - mine.x, e.y - mine.y) < e.radius + 26) {
+            triggered = true; break;
+          }
+        }
+      }
+      if (triggered) {
+        state.camera.shake = Math.max(state.camera.shake, 8);
+        audio.playEnemyKill();
+        state.ripples.push({ x: mine.x, y: mine.y, radius: 12, maxRadius: mine.radius, life: 0.34, maxLife: 0.34, color: "#ffe18a" });
+        burstParticles(mine.x, mine.y, 18, "#2ee6c5", "#ffe18a", 80, 250);
+        for (const e of state.enemies.slice()) {
+          if (!e || e.hp <= 0 || e.spawnTimer > 0) continue;
+          if (Math.hypot(e.x - mine.x, e.y - mine.y) <= mine.radius + e.radius) {
+            applyEnemyDamage(e, state.enemies.indexOf(e), mine.damage, false);
+          }
+        }
+        state.mines.splice(i, 1);
+      }
+    }
+
+    // Update player bullets
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+
+      if (m.homing > 0 && state.enemies.length > 0) {
+        let nearest = null, bestD = 260;
+        for (const e of state.enemies) {
+          if (e.spawnTimer > 0 || b.hitIds.has(e.id)) continue;
+          const d = Math.hypot(e.x - b.x, e.y - b.y);
+          if (d < bestD) { bestD = d; nearest = e; }
+        }
+        if (nearest) {
+          const curA = Math.atan2(b.vy, b.vx);
+          const targetA = Math.atan2(nearest.y - b.y, nearest.x - b.x);
+          let diff = targetA - curA;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const turn = Math.min(4.2 * m.homing * dt, Math.abs(diff)) * Math.sign(diff);
+          const spd = Math.hypot(b.vx, b.vy);
+          const nextA = curA + turn;
+          b.vx = Math.cos(nextA) * spd;
+          b.vy = Math.sin(nextA) * spd;
+        }
+      }
+
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      let remove = b.life <= 0;
+
+      if (!remove) {
+        if (b.x < -halfW || b.x > halfW) {
+          if (b.bouncesLeft > 0) {
+            b.bouncesLeft -= 1; b.bounceCount += 1;
+            b.x = Math.max(-halfW, Math.min(halfW, b.x));
+            b.vx = -b.vx;
+            b.damage *= (1 + m.bounceDmgBonus);
+            b.hitIds.clear();
+            burstParticles(b.x, b.y, 4, "#2ee6c5", "#ffe18a", 40, 110);
+          } else remove = true;
+        }
+        if (b.y < -halfH || b.y > halfH) {
+          if (b.bouncesLeft > 0) {
+            b.bouncesLeft -= 1; b.bounceCount += 1;
+            b.y = Math.max(-halfH, Math.min(halfH, b.y));
+            b.vy = -b.vy;
+            b.damage *= (1 + m.bounceDmgBonus);
+            b.hitIds.clear();
+            burstParticles(b.x, b.y, 4, "#2ee6c5", "#ffe18a", 40, 110);
+          } else remove = true;
+        }
+      }
+
+      if (!remove) {
+        for (const pl of state.room.pillars) {
+          if (pointInRect(b.x, b.y, b.radius, pl)) {
+            if (b.bouncesLeft > 0) {
+              b.bouncesLeft -= 1; b.bounceCount += 1;
+              const cx = Math.max(pl.x, Math.min(b.x, pl.x + pl.w));
+              const cy = Math.max(pl.y, Math.min(b.y, pl.y + pl.h));
+              if (Math.abs(b.x - cx) >= Math.abs(b.y - cy)) b.vx = -b.vx;
+              else b.vy = -b.vy;
+              b.damage *= (1 + m.bounceDmgBonus);
+              b.hitIds.clear();
+              b.x += b.vx * 0.012; b.y += b.vy * 0.012;
+            } else {
+              remove = true;
+            }
+            burstParticles(b.x, b.y, 4, "#2ee6c5", "#ffe18a", 40, 120);
+            break;
+          }
+        }
+      }
+
+      if (!remove) {
+        for (const e of state.enemies.slice()) {
+          if (!e || e.hp <= 0 || e.spawnTimer > 0 || b.hitIds.has(e.id)) continue;
+          if (Math.hypot(b.x - e.x, b.y - e.y) < b.radius + e.radius) {
+            b.hitIds.add(e.id);
+            if (!e.isBoss) {
+              const bl = Math.hypot(b.vx, b.vy) || 1, kb = e.type === "brute" ? 3 : 8;
+              e.x += (b.vx / bl) * kb; e.y += (b.vy / bl) * kb;
+            }
+            burstParticles(b.x, b.y, 6, b.isCrit ? "#ffe18a" : "#2ee6c5", "#ffe18a", 60, 170);
+            if (b.vamp) applyTimeDelta(1.0 * m.vampiricChime, e.x, e.y - 22);
+            applyEnemyDamage(e, state.enemies.indexOf(e), b.damage, b.isCrit);
+
+            if (b.pierceLeft > 0) {
+              b.pierceLeft -= 1;
+            } else {
+              remove = true;
+              break;
+            }
+          }
+        }
+      }
+      if (remove) state.bullets.splice(i, 1);
+    }
+
+    if (state.enemies.length === 0 && !state.room.gateOpen) {
+      state.room.gateOpen = true;
+      state.enemyBullets = [];
+      state.freezeTime = 0;
+      if (state.floor >= 20 && !state.shopUnlocked) {
+        state.shopUnlocked = true;
+        audio.playWorkshopBuy();
+        addPopup(0, -100, "RELIC SHOP UNLOCKED! (B)", "#f2c14e", 1.8);
+      }
+      persistProgress();
+      persistRunState();
+      audio.playGateOpen();
+      applyTimeDelta(5.0 + m.clearTimeBonus, 0, -20);
+      addPopup(0, -60, state.room.isBossFloor ? "VAULT CLEARED!" : "FLOOR CLEAR!", "#2ee6c5", 1.2);
+      state.ripples.push({ x: 0, y: -halfH + 14, radius: 18, maxRadius: 110, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
+      openUpgradeDraft();
+      return;
+    }
+
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.spawnTimer > 0) { e.spawnTimer = Math.max(0, e.spawnTimer - dt); continue; }
+      if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+      if (e.frozenTime > 0) e.frozenTime = Math.max(0, e.frozenTime - dt);
+      if (e.slowTime > 0) e.slowTime = Math.max(0, e.slowTime - dt);
+
+      if (worldFrozen || e.frozenTime > 0) continue;
+
+      const slowMult = e.slowTime > 0 ? 0.6 : 1.0;
+      const spdMult = m.enemySpeedMult * slowMult;
+      const effDt = dt * slowMult;
+
+      const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy) || 1, dirX = dx / dist, dirY = dy / dist;
+      e.angle = Math.atan2(dy, dx);
+
+      if (e.type === "boss_warden" || e.type === "sub_warden") {
+        e.vx = dirX * e.speed * spdMult * (dist > 140 ? 1 : 0.45);
+        e.vy = dirY * e.speed * spdMult * (dist > 140 ? 1 : 0.45);
+        e.fireTimer -= effDt;
+        e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown;
+          e.charging = false;
+          e.attackIndex = (e.attackIndex + 1) % 3;
+          if (e.attackIndex === 0) {
+            const count = e.isSubBoss ? 6 : (e.phase === 2 ? 14 : 10);
+            for (let k = 0; k < count; k++) {
+              const a = e.angle + (k * Math.PI * 2) / count;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 240 * m.enemySpeedMult, vy: Math.sin(a) * 240 * m.enemySpeedMult, radius: 8, penalty: e.bulletPenalty, life: 4.5, color: "#ff7e47" });
+            }
+          } else if (e.attackIndex === 1) {
+            const fan = e.phase === 2 ? 5 : 3;
+            for (let k = 0; k < fan; k++) {
+              const a = e.angle + (k - (fan - 1) * 0.5) * 0.22;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 320 * m.enemySpeedMult, vy: Math.sin(a) * 320 * m.enemySpeedMult, radius: 7.5, penalty: e.bulletPenalty, life: 4.0, color: "#ff4e4e" });
+            }
+          } else {
+            const count = e.phase === 2 ? 10 : 6;
+            const offset = state.time * 0.8;
+            for (let k = 0; k < count; k++) {
+              const a = offset + (k * Math.PI * 2) / count;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 210 * m.enemySpeedMult, vy: Math.sin(a) * 210 * m.enemySpeedMult, radius: 7, penalty: e.bulletPenalty, life: 5.0, color: "#f2c14e" });
+            }
+          }
+        }
+      } else if (e.type === "boss_pendulum" || e.type === "sub_pendulum") {
+        e.vx = -dirY * e.strafeDir * e.speed * spdMult * 0.8 + dirX * (dist > 220 ? 0.6 : -0.2) * e.speed * spdMult;
+        e.vy = dirX * e.strafeDir * e.speed * spdMult * 0.8 + dirY * (dist > 220 ? 0.6 : -0.2) * e.speed * spdMult;
+        e.specialTimer -= effDt;
+        if (e.specialTimer <= 0 && e.phase === 2) {
+          e.specialTimer = 5.2;
+          const pos = findSpawnPos(190);
+          burstParticles(e.x, e.y, 16, "#2ee6c5", "#ffe18a", 60, 180);
+          e.x = pos.x; e.y = pos.y;
+          burstParticles(e.x, e.y, 16, "#2ee6c5", "#ffe18a", 60, 180);
+        }
+        e.fireTimer -= effDt;
+        e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown;
+          e.charging = false;
+          e.attackIndex = (e.attackIndex + 1) % 2;
+          if (e.attackIndex === 0) {
+            const count = e.isSubBoss ? 6 : (e.phase === 2 ? 14 : 10);
+            for (let k = 0; k < count; k++) {
+              const a = (k * Math.PI * 2) / count + state.time;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 260 * m.enemySpeedMult, vy: Math.sin(a) * 260 * m.enemySpeedMult, radius: 7.5, penalty: e.bulletPenalty, life: 4.4, color: "#2ee6c5" });
+            }
+          } else {
+            for (const side of [-1, 1]) {
+              const baseA = e.angle + side * 0.35;
+              for (let k = -1; k <= 1; k++) {
+                const a = baseA + k * 0.14;
+                state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 310 * m.enemySpeedMult, vy: Math.sin(a) * 310 * m.enemySpeedMult, radius: 7, penalty: e.bulletPenalty, life: 4.0, color: "#ffe18a" });
+              }
+            }
+          }
+        }
+      } else if (e.type === "turret") {
+        let mx2 = 0, my2 = 0;
+        if (dist > e.preferredDist + 45) { mx2 = dirX; my2 = dirY; }
+        else if (dist < e.preferredDist - 55) { mx2 = -dirX; my2 = -dirY; }
+        else { mx2 = -dirY * e.strafeDir * 0.65; my2 = dirX * e.strafeDir * 0.65; }
+        e.vx = mx2 * e.speed * spdMult; e.vy = my2 * e.speed * spdMult; e.fireTimer -= effDt; e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown; e.charging = false;
+          state.enemyBullets.push({ x: e.x + dirX * (e.radius + 6), y: e.y + dirY * (e.radius + 6), vx: dirX * 285 * m.enemySpeedMult, vy: dirY * 285 * m.enemySpeedMult, radius: 6.5, penalty: e.bulletPenalty, life: 4.0 });
+        }
+      } else if (e.type === "brute") {
+        e.vx = dirX * e.speed * spdMult; e.vy = dirY * e.speed * spdMult; e.fireTimer -= effDt; e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown; e.charging = false;
+          for (let k = 0; k < 4; k++) {
+            const a = e.angle + (k * Math.PI) / 2;
+            state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 4), y: e.y + Math.sin(a) * (e.radius + 4), vx: Math.cos(a) * 230 * m.enemySpeedMult, vy: Math.sin(a) * 230 * m.enemySpeedMult, radius: 7.5, penalty: e.bulletPenalty, life: 3.6, color: "#ff7e47" });
+          }
+        }
+      } else if (e.type === "wisp") {
+        e.vx = (-dirY * e.strafeDir * e.speed * 0.7 + dirX * (dist > e.preferredDist ? 1 : -0.4) * e.speed * 0.5) * spdMult;
+        e.vy = (dirX * e.strafeDir * e.speed * 0.7 + dirY * (dist > e.preferredDist ? 1 : -0.4) * e.speed * 0.5) * spdMult;
+        e.blinkTimer -= effDt;
+        if (e.blinkTimer <= 0) {
+          e.blinkTimer = 3.6 + Math.random() * 1.4;
+          const pos = findSpawnPos(160);
+          burstParticles(e.x, e.y, 8, "#2ee6c5", "#a6fff1", 40, 120);
+          e.x = pos.x; e.y = pos.y;
+          burstParticles(e.x, e.y, 8, "#2ee6c5", "#a6fff1", 40, 120);
+        }
+        e.fireTimer -= effDt;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown;
+          state.enemyBullets.push({ x: e.x + dirX * 14, y: e.y + dirY * 14, vx: dirX * 330 * m.enemySpeedMult, vy: dirY * 330 * m.enemySpeedMult, radius: 6, penalty: e.bulletPenalty, life: 3.4, color: "#2ee6c5" });
+        }
+      } else { e.vx = dirX * e.speed * spdMult; e.vy = dirY * e.speed * spdMult; }
+
+      for (let j = i + 1; j < state.enemies.length; j++) {
+        const o = state.enemies[j]; if (o.spawnTimer > 0) continue;
+        const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy), minD = e.radius + o.radius + 2;
+        if (sd > 0.001 && sd < minD) {
+          const push = (minD - sd) * 0.5;
+          e.x += (sx / sd) * push; e.y += (sy / sd) * push; o.x -= (sx / sd) * push; o.y -= (sy / sd) * push;
+        }
+      }
+      e.x += e.vx * dt; e.y += e.vy * dt; clampToRoom(e);
+      for (const pl of state.room.pillars) resolveCircleVsAABB(e, pl);
+      if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius - 2) damagePlayer(e.contactPenalty);
+    }
+
+    if (!worldFrozen) {
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const b = state.enemyBullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+        let remove = b.life <= 0 || Math.abs(b.x) > halfW || Math.abs(b.y) > halfH;
+        if (!remove) for (const pl of state.room.pillars) if (pointInRect(b.x, b.y, b.radius, pl)) { remove = true; burstParticles(b.x, b.y, 4, "#ff5b5b", "#ffe18a", 30, 90); break; }
+        if (!remove && Math.hypot(b.x - p.x, b.y - p.y) < b.radius + p.radius - 2) { if (p.dashTime <= 0) { damagePlayer(b.penalty); remove = true; } }
+        if (remove) state.enemyBullets.splice(i, 1);
+      }
+    }
+
+    for (let i = state.gears.length - 1; i >= 0; i--) {
+      const g = state.gears[i]; g.x += g.vx * dt; g.y += g.vy * dt;
+      g.vx *= Math.pow(0.06, dt); g.vy *= Math.pow(0.06, dt);
+      g.x = Math.max(-halfW + 14, Math.min(halfW - 14, g.x)); g.y = Math.max(-halfH + 14, Math.min(halfH - 14, g.y));
+      const dx = p.x - g.x, dy = p.y - g.y, dist = Math.hypot(dx, dy);
+      if (dist < m.magnetRadius && dist > 1) { const pull = (1 - dist / m.magnetRadius) * 560; g.x += (dx / dist) * pull * dt; g.y += (dy / dist) * pull * dt; }
+      if (dist < p.radius + 12) {
+        state.gearsCollected += 1;
+        save.gears += 1;
+        audio.playGearPickup();
+        state.gears.splice(i, 1);
+      }
+    }
+
+    for (let i = state.lightningArcs.length - 1; i >= 0; i--) { state.lightningArcs[i].life -= dt; if (state.lightningArcs[i].life <= 0) state.lightningArcs.splice(i, 1); }
+    for (let i = state.particles.length - 1; i >= 0; i--) { const pt = state.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt; if (pt.life <= 0) state.particles.splice(i, 1); }
+    for (let i = state.afterimages.length - 1; i >= 0; i--) { state.afterimages[i].life -= dt; if (state.afterimages[i].life <= 0) state.afterimages.splice(i, 1); }
+    for (let i = state.ripples.length - 1; i >= 0; i--) { const r = state.ripples[i]; r.life -= dt; const t = 1 - Math.max(0, r.life / r.maxLife); r.radius = 12 + (r.maxRadius - 12) * t; if (r.life <= 0) state.ripples.splice(i, 1); }
+    for (let i = state.popups.length - 1; i >= 0; i--) { const pop = state.popups[i]; pop.y += pop.vy * dt; pop.vy *= 0.96; pop.life -= dt; if (pop.life <= 0) state.popups.splice(i, 1); }
+
+    const lookX = Math.max(-70, Math.min(70, (state.mouseScreen.x - renderer.width * 0.5) * 0.14));
+    const lookY = Math.max(-55, Math.min(55, (state.mouseScreen.y - renderer.height * 0.5) * 0.14));
+    const camLerp = 1 - Math.exp(-8 * dt);
+    state.camera.x += (p.x * 0.55 + lookX - state.camera.x) * camLerp;
+    state.camera.y += (p.y * 0.55 + lookY - state.camera.y) * camLerp;
+
+    if (state.camera.shake > 0.1) {
+      state.camera.shakeX = (Math.random() * 2 - 1) * state.camera.shake;
+      state.camera.shakeY = (Math.random() * 2 - 1) * state.camera.shake;
+      state.camera.shake *= Math.exp(-16 * dt);
+    } else { state.camera.shake = 0; state.camera.shakeX = 0; state.camera.shakeY = 0; }
+  }
+
+  let lastTime = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    renderer.render(state);
+    requestAnimationFrame(frame);
+  }
+
+  syncMenuStats();
+  syncBodyClass();
+  requestAnimationFrame(frame);
+})();

@@ -1,0 +1,91 @@
+{
+  "id": "ch04",
+  "number": 4,
+  "title": "Lamplighter's Path",
+  "location": "The Dark Woods",
+  "scene": "woods",
+  "playableCharacter": "rowan",
+  "nextChapter": 5,
+  "introCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Psst! Knight boy! Or not a knight, right? Either way, the main road's crawling with wolves."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_pip",
+      "text": "Do you know another way to Dawnwatch?"
+    },
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "Do I know a way? I light half the lanes in Vael! Stay close to my pole and watch out for roots."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — FOREST PACK",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "right",
+          "interval": 1.5
+        },
+        {
+          "enemy": "gloomling",
+          "count": 4,
+          "side": "left",
+          "interval": 0.9
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — FROST AMBUSH",
+      "spawns": [
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.6
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 1,
+          "side": "left",
+          "interval": 1.5
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 1,
+          "side": "right",
+          "interval": 1.2
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Pip",
+      "portrait": "pip",
+      "stage": "rowan_pip",
+      "text": "There she is, Dawnwatch! Dark as a tomb, though."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_pip",
+      "text": "Not for long. Thanks, Pip."
+    }
+  ],
+  "rewards": {
+    "xp": 100,
+    "unlockChapter": 5
+  }
+}

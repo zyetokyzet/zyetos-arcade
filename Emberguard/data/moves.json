@@ -1,0 +1,89 @@
+{
+  "light": {
+    "id": "light",
+    "name": "Light Attack",
+    "damage": 16,
+    "startup": 0.08,
+    "active": 0.12,
+    "recovery": 0.14,
+    "cooldown": 0.30,
+    "rangeX": 34,
+    "rangeY": 28,
+    "knockback": 75,
+    "breaksShield": false,
+    "hitstop": 0.035
+  },
+  "heavy": {
+    "id": "heavy",
+    "name": "Heavy Attack",
+    "damage": 34,
+    "startup": 0.22,
+    "active": 0.16,
+    "recovery": 0.26,
+    "cooldown": 0.68,
+    "rangeX": 42,
+    "rangeY": 34,
+    "knockback": 155,
+    "breaksShield": true,
+    "hitstop": 0.07
+  },
+  "block": {
+    "id": "block",
+    "name": "Block",
+    "damageReduction": 0.72,
+    "knockbackReduction": 0.65
+  },
+  "dodge": {
+    "id": "dodge",
+    "name": "Dodge",
+    "duration": 0.24,
+    "iframeDuration": 0.22,
+    "speed": 230,
+    "cooldown": 0.85
+  },
+  "emberSlash": {
+    "id": "emberSlash",
+    "name": "Ember Slash",
+    "description": "A short-range wave of fire that passes through enemies.",
+    "damage": 30,
+    "startup": 0.14,
+    "active": 0.14,
+    "recovery": 0.20,
+    "cooldown": 4.2,
+    "projectileSpeed": 215,
+    "maxDistance": 160,
+    "knockback": 115,
+    "breaksShield": false,
+    "pierces": true,
+    "hitstop": 0.045
+  },
+  "lanternBurst": {
+    "id": "lanternBurst",
+    "name": "Lantern Burst",
+    "description": "A blast around the hero that knocks enemies back and breaks shields.",
+    "damage": 26,
+    "startup": 0.12,
+    "active": 0.18,
+    "recovery": 0.24,
+    "cooldown": 6.5,
+    "radius": 68,
+    "knockback": 235,
+    "breaksShield": true,
+    "hitstop": 0.08
+  },
+  "isoldeAssist": {
+    "id": "isoldeAssist",
+    "name": "Isolde's Twin Slash",
+    "description": "Summon Ser Isolde for a sweeping twin slash that breaks shields and knocks enemies back.",
+    "damage": 42,
+    "startup": 0.1,
+    "active": 0.22,
+    "recovery": 0.18,
+    "cooldown": 20.0,
+    "rangeX": 96,
+    "rangeY": 44,
+    "knockback": 220,
+    "breaksShield": true,
+    "hitstop": 0.075
+  }
+}

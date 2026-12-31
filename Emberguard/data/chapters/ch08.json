@@ -1,0 +1,110 @@
+{
+  "id": "ch08",
+  "number": 8,
+  "title": "What Was Lost",
+  "location": "Ashridge Camp",
+  "scene": "woods",
+  "playableCharacter": "rowan",
+  "nextChapter": 9,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Every time I reach for it, it slips away like smoke. I can see her crest and hear the hammer, but I can't see her at the forge."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Eyes up! Something's circling the fire!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "The lantern's burning hotter than ever. It's like it's answering something in my chest!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "CAMP AMBUSH",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "left",
+          "interval": 0.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "NO RETREAT",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "both",
+          "interval": 0.9
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.7
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "BREAK THE CIRCLE",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "right",
+          "interval": 0.8
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 3,
+          "side": "both",
+          "interval": 0.9
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "That blast tore right through their shields. What was that?"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Lantern Burst. Your mother could do it without even thinking. You've got her fire, Rowan."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Then why does it feel like the fire took a piece of her from me?"
+    }
+  ],
+  "rewards": {
+    "xp": 165,
+    "unlockMove": "lanternBurst",
+    "unlockChapter": 9
+  }
+}

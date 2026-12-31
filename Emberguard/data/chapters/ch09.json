@@ -1,0 +1,115 @@
+{
+  "id": "ch09",
+  "number": 9,
+  "title": "The Frozen Road",
+  "location": "Northroad to Frosthold",
+  "scene": "road",
+  "playableCharacter": "rowan",
+  "nextChapter": 10,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Stop walking ahead of me, Maren. You knew something would happen at Highmere."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "I'm a half-blind old knight, lad. What I know is that Frosthold's ahead and the wind's turning."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "You served with Elara and Aldric. Did the Ember take something from you too?"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Later, Rowan. Save your breath. We've got company."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "THE FROZEN ROAD",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.8
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "ASHEN PATROL",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 3,
+          "side": "both",
+          "interval": 0.8
+        },
+        {
+          "enemy": "gloomling",
+          "count": 3,
+          "side": "left",
+          "interval": 0.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "PUSH NORTH",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 3,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "left",
+          "interval": 0.7
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Look, the spires of Frosthold. We're nearly there."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Keep your voice down. And keep that lantern close."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "You're still hiding something. When this is over, you're telling me the truth."
+    }
+  ],
+  "rewards": {
+    "xp": 180,
+    "unlockChapter": 10
+  }
+}

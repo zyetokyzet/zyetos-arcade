@@ -1,0 +1,101 @@
+{
+  "id": "ch21",
+  "number": 21,
+  "act": 2,
+  "title": "Reinforcements",
+  "location": "The Buried Archive",
+  "scene": "buried_archive",
+  "timeOfDay": "night",
+  "playableCharacter": "rowan",
+  "nextChapter": 22,
+  "unlockIsoldeAssist": true,
+  "introCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Hold the line, Rowan! Vael's freezing, so I took the fastest galley I could find and followed your trail through the storm."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Isolde! You actually came!"
+    },
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "Call on me whenever their shields lock up. [E] brings my twin slash straight across the line. Now let's break this siege!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — ISOLDE'S ASSIST UNLOCKED [E]",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 3,
+          "side": "both",
+          "interval": 0.9
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 4,
+          "side": "left",
+          "interval": 0.77
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — BREAK THE SIEGE",
+      "spawns": [
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "both",
+          "interval": 0.99
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 2,
+          "side": "left",
+          "interval": 1.3
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "The siege is broken, but Aldric slipped ahead while we fought. He's heading through Glass Canyon toward the First Flame."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_isolde",
+      "text": "Then we cut through the canyon and stop him before he decides that fire's fate on his own."
+    }
+  ],
+  "rewards": {
+    "xp": 320,
+    "unlockChapter": 22
+  },
+  "sandGust": true
+}

@@ -1,0 +1,115 @@
+{
+  "id": "ch11",
+  "number": 11,
+  "title": "The Gates",
+  "location": "Gates of Frosthold",
+  "scene": "watchtower",
+  "playableCharacter": "rowan",
+  "nextChapter": 12,
+  "introCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "That's the outer gate of Frosthold. Aldric has his whole garrison on the wall."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Break their shields with your heavy strike and Lantern Burst. Once those gates open, there's no turning back."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Good. The long night ends here."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 3",
+      "banner": "STORM THE GATES",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 3,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.7
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 3",
+      "banner": "ICE & IRON",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 3,
+          "side": "both",
+          "interval": 0.7
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "left",
+          "interval": 0.8
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 0.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 3 / 3",
+      "banner": "BREACH FROSTHOLD",
+      "spawns": [
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 4,
+          "side": "both",
+          "interval": 0.65
+        },
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "both",
+          "interval": 0.75
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 3,
+          "side": "right",
+          "interval": 0.6
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Ser Isolde",
+      "portrait": "isolde",
+      "stage": "rowan_isolde",
+      "text": "The gate's down! Go, Rowan! We'll hold the courtyard!"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Don't you dare die out here, either of you. I'm coming back with the Ember."
+    }
+  ],
+  "rewards": {
+    "xp": 215,
+    "unlockChapter": 12
+  }
+}

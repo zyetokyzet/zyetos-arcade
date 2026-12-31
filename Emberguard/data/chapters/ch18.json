@@ -1,0 +1,106 @@
+{
+  "id": "ch18",
+  "number": 18,
+  "act": 2,
+  "title": "The Daughter",
+  "location": "North Caravan Trail",
+  "scene": "ashen_camp",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 19,
+  "introCutscene": [
+    {
+      "speaker": "Idris",
+      "portrait": "idris",
+      "stage": "rowan_maren",
+      "text": "Easy, strangers! My wagons carry medicine and blue lantern oil. We don't want any trouble."
+    },
+    {
+      "speaker": "Lyra",
+      "portrait": "lyra",
+      "stage": "rowan_maren",
+      "text": "Wait. That sword on your hip looks like Vael steel. Did you come from across the sea?"
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "We did. I'm Rowan. And... are you Lyra? A knight from Vael spoke that name. Your father is—"
+    },
+    {
+      "speaker": "Lyra",
+      "portrait": "lyra",
+      "stage": "rowan_maren",
+      "text": "My father? I don't have one. I've been with Idris's caravan as long as I can remember. Save your stories. Stalkers on the flank!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — PROTECT THE CARAVAN",
+      "spawns": [
+        {
+          "enemy": "dune_stalker",
+          "count": 4,
+          "side": "both",
+          "interval": 0.9
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 4,
+          "side": "right",
+          "interval": 0.81
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — HOLD THE WAGONS",
+      "spawns": [
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 1,
+          "side": "right",
+          "interval": 1.3
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.1
+        },
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "left",
+          "interval": 0.81
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Idris",
+      "portrait": "idris",
+      "stage": "rowan_maren",
+      "text": "You saved our wagons and everyone with them. Rest by our tents tonight. But be warned, there's another camp over the ridge, all iron and dark banners."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "...Aldric."
+    }
+  ],
+  "rewards": {
+    "xp": 290,
+    "unlockChapter": 19
+  },
+  "sandGust": true
+}

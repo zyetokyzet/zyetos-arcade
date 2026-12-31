@@ -1,0 +1,105 @@
+{
+  "id": "ch16",
+  "number": 16,
+  "act": 2,
+  "title": "What Maren Lost",
+  "location": "Qasr Oasis Village",
+  "scene": "oasis_village",
+  "timeOfDay": "day",
+  "playableCharacter": "rowan",
+  "nextChapter": 17,
+  "introCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "You've been staring at that ring all morning. If you're ever going to tell me why you kept quiet, Maren, tell me now."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Thirty winters ago, when the Ember nearly went out, I stood at the altar myself. I gave it what I loved most to buy Vael one more generation."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "I lost my wife's face. Her name. I still wear this ring every day, Rowan, and I can't remember who gave it to me."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "...Maren. I'm so sorry. I had no idea."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "That's why I understand Aldric, even though I chose to stay silent. Look out, raiders at the south wall!"
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — DAYBREAK AMBUSH",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.0
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — BREAK THEIR PRIESTS",
+      "spawns": [
+        {
+          "enemy": "lantern_priest",
+          "count": 2,
+          "side": "both",
+          "interval": 1.4
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 2,
+          "side": "right",
+          "interval": 1.1
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 2,
+          "side": "left",
+          "interval": 1.0
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "If the Ember took your wife from you, and Aldric from his daughter... then the flame in those old stories has to be different."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Then we find Pip, get to the Buried Archive, and learn the truth together. No more secrets."
+    }
+  ],
+  "rewards": {
+    "xp": 270,
+    "unlockChapter": 17
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "id": "ch19",
+  "number": 19,
+  "act": 2,
+  "title": "The Ashen Camp",
+  "location": "The Ashen Camp",
+  "scene": "ashen_camp",
+  "timeOfDay": "night",
+  "playableCharacter": "rowan",
+  "nextChapter": 20,
+  "introCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "...Lyra?"
+    },
+    {
+      "speaker": "Lyra",
+      "portrait": "lyra",
+      "stage": "rowan_aldric_unmasked",
+      "text": "Do I know you, sir? Please step back from the wagon."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "...No. Of course you don't. Forgive me. I took you for someone the fire stole from me."
+    },
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "You've seen it for yourself now, Rowan. So here's my offer: a truce until we reach the Buried Archive. But first, the desert dead have smelled our lanterns."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — AN UNEASY TRUCE",
+      "spawns": [
+        {
+          "enemy": "sand_husk",
+          "count": 5,
+          "side": "both",
+          "interval": 0.77
+        },
+        {
+          "enemy": "glass_archer",
+          "count": 3,
+          "side": "right",
+          "interval": 0.9
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — DEFEND THE CAMP",
+      "spawns": [
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "left",
+          "interval": 0.9
+        },
+        {
+          "enemy": "lantern_priest",
+          "count": 2,
+          "side": "both",
+          "interval": 1.4
+        },
+        {
+          "enemy": "dune_stalker",
+          "count": 3,
+          "side": "right",
+          "interval": 1.08
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Sir Aldric",
+      "portrait": "aldric_unmasked",
+      "stage": "rowan_aldric_unmasked",
+      "text": "The Buried Archive is beyond that ridge. Tomorrow we find out whether the First Flame can burn without taking a daughter's father from her."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "The truce holds until we've read every scroll in there. Not a step further."
+    }
+  ],
+  "rewards": {
+    "xp": 300,
+    "unlockChapter": 20
+  },
+  "sandGust": true
+}

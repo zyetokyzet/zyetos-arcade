@@ -1,0 +1,86 @@
+{
+  "id": "ch03",
+  "number": 3,
+  "title": "Old Guard",
+  "location": "The King's Road",
+  "scene": "road",
+  "playableCharacter": "rowan",
+  "nextChapter": 4,
+  "introCutscene": [
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "You leave yourself wide open, boy. Your mother did the same when she was young."
+    },
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "You knew her? She told me never to join the order."
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "Then don't fight for the order. Fight to keep that coal alive. Now watch my blade, and I'll teach you the Ember Slash."
+    }
+  ],
+  "waves": [
+    {
+      "label": "WAVE 1 / 2",
+      "banner": "WAVE 1 — SPARRING AMBUSH",
+      "spawns": [
+        {
+          "enemy": "gloomling",
+          "count": 4,
+          "side": "right",
+          "interval": 0.8
+        },
+        {
+          "enemy": "ashen_shieldbearer",
+          "count": 1,
+          "side": "right",
+          "interval": 1.6
+        }
+      ]
+    },
+    {
+      "label": "WAVE 2 / 2",
+      "banner": "WAVE 2 — ROAD RAIDERS",
+      "spawns": [
+        {
+          "enemy": "hollow_wolf",
+          "count": 2,
+          "side": "right",
+          "interval": 1.7
+        },
+        {
+          "enemy": "frost_archer",
+          "count": 1,
+          "side": "left",
+          "interval": 1.4
+        }
+      ]
+    }
+  ],
+  "outcomeCutscene": [
+    {
+      "speaker": "Rowan",
+      "portrait": "rowan",
+      "stage": "rowan_maren",
+      "text": "Ha! The blade caught fire and cut right through the whole line!"
+    },
+    {
+      "speaker": "Maren",
+      "portrait": "maren",
+      "stage": "rowan_maren",
+      "text": "That was your mother's Ember Slash (U). Keep practising it. Those woods ahead won't give you time to think."
+    }
+  ],
+  "rewards": {
+    "xp": 90,
+    "unlockMove": "emberSlash",
+    "unlockChapter": 4
+  }
+}

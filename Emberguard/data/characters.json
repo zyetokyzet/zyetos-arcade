@@ -1,0 +1,58 @@
+{
+  "elara": {
+    "id": "elara",
+    "name": "Elara",
+    "title": "Knight of the Ember",
+    "portrait": "elara",
+    "baseStats": {
+      "maxHp": 130,
+      "damage": 1.0,
+      "speed": 108,
+      "jumpVelocity": 248
+    },
+    "startingMoves": ["light", "heavy", "block", "dodge", "emberSlash", "lanternBurst"]
+  },
+  "rowan": {
+    "id": "rowan",
+    "name": "Rowan",
+    "title": "Blacksmith's Apprentice",
+    "portrait": "rowan",
+    "baseStats": {
+      "maxHp": 100,
+      "damage": 0.9,
+      "speed": 106,
+      "jumpVelocity": 248
+    },
+    "startingMoves": ["light", "heavy", "block", "dodge"]
+  },
+  "maren": {
+    "id": "maren",
+    "name": "Maren",
+    "title": "Veteran of the Order",
+    "portrait": "maren"
+  },
+  "aldric": {
+    "id": "aldric",
+    "name": "Sir Aldric",
+    "title": "The Ashen Knight",
+    "portrait": "aldric"
+  },
+  "babyRowan": {
+    "id": "babyRowan",
+    "name": "Rowan",
+    "title": "Infant",
+    "portrait": "babyRowan"
+  },
+  "pip": {
+    "id": "pip",
+    "name": "Pip",
+    "title": "Lamplighter",
+    "portrait": "pip"
+  },
+  "isolde": {
+    "id": "isolde",
+    "name": "Ser Isolde",
+    "title": "Rival Knight",
+    "portrait": "isolde"
+  }
+}
