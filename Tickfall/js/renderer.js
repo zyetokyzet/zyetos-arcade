@@ -52,8 +52,11 @@
     }
 
     resize() {
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       this.width = window.innerWidth; this.height = window.innerHeight;
+      this.viewScale = (this.width < 920 || this.height < 600)
+        ? Math.max(0.42, Math.min(1, Math.min(this.width / 1060, this.height / 680)))
+        : 1;
       this.canvas.width = Math.floor(this.width * this.dpr);
       this.canvas.height = Math.floor(this.height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -68,8 +71,11 @@
       bgGrad.addColorStop(0, "#141a24"); bgGrad.addColorStop(0.55, "#0b0e14"); bgGrad.addColorStop(1, "#05070a");
       ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, w, h);
 
+      const scale = this.viewScale || 1;
       ctx.save();
-      ctx.translate(w * 0.5 - camera.x * 0.25, h * 0.5 - camera.y * 0.25);
+      ctx.translate(w * 0.5, h * 0.5);
+      if (scale !== 1) ctx.scale(scale, scale);
+      ctx.translate(-camera.x * 0.25, -camera.y * 0.25);
       const urgency = started && !gameOver ? Math.max(0, Math.min(1, (15 - timeLeft) / 15)) : 0;
       for (const g of this.bgGears) {
         drawGear(ctx, g.x, g.y, g.r, g.r * 0.86, g.teeth, time * g.speed * (1 + urgency * 2.2) * (freezeTime > 0 ? 0.1 : 1) * g.dir,
@@ -80,7 +86,9 @@
       ctx.save();
       const shakeX = settings.shake ? camera.shakeX || 0 : 0;
       const shakeY = settings.shake ? camera.shakeY || 0 : 0;
-      ctx.translate(w * 0.5 - camera.x + shakeX, h * 0.5 - camera.y + shakeY);
+      ctx.translate(w * 0.5, h * 0.5);
+      if (scale !== 1) ctx.scale(scale, scale);
+      ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
       this.drawRoom(ctx, room, time, timeLeft, started && !gameOver);
       this.drawHazards(ctx, hazards, time);
@@ -114,7 +122,7 @@
       vig.addColorStop(1, lowPulse > 0 ? `rgba(${Math.round(110 + lowPulse * 240)}, 14, 22, ${0.68 + lowPulse * 0.5})` : "rgba(4,6,10,0.68)");
       ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
 
-      if (started && !gameOver && !state.paused) {
+      if (started && !gameOver && !state.paused && !state.isTouch) {
         this.drawReticle(ctx, mouseScreen.x, mouseScreen.y, time, player.dashCooldown <= 0);
       }
     }
@@ -311,10 +319,6 @@
         const alpha = Math.max(0, arc.life / arc.maxLife);
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.strokeStyle = "#a6fff1";
-        ctx.shadowColor = "#2ee6c5";
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = 2.6 * alpha + 0.8;
         ctx.beginPath();
         ctx.moveTo(arc.x1, arc.y1);
         const segs = 4;
@@ -325,6 +329,11 @@
           ctx.lineTo(arc.x1 + (arc.x2 - arc.x1) * t + jx, arc.y1 + (arc.y2 - arc.y1) * t + jy);
         }
         ctx.lineTo(arc.x2, arc.y2);
+        ctx.strokeStyle = "rgba(46, 230, 197, 0.35)";
+        ctx.lineWidth = 6.5 * alpha + 1.5;
+        ctx.stroke();
+        ctx.strokeStyle = "#a6fff1";
+        ctx.lineWidth = 2.2 * alpha + 0.6;
         ctx.stroke();
         ctx.restore();
       }
@@ -364,8 +373,8 @@
             ctx.strokeStyle = `rgba(255, 110, 72, ${0.4 + chargePct * 0.6})`; ctx.lineWidth = 3; ctx.stroke();
           }
           drawGear(ctx, 0, 0, e.radius + 5, e.radius - 3, 12, e.spin + time * 0.7, flash ? "#ffffff" : "#2e2018", flash ? "#ffe18a" : "#f2c14e", 10);
-          ctx.fillStyle = flash ? "#ffffff" : "#ff4e4e"; ctx.shadowColor = "#ff4e4e"; ctx.shadowBlur = e.charging ? 16 : 8;
-          ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.fillStyle = flash ? "#ffffff" : "#ff4e4e"; 
+          ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); 
         } else if (e.type === "wisp") {
           const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, e.radius + 16);
           glow.addColorStop(0, "rgba(46, 230, 197, 0.5)"); glow.addColorStop(1, "rgba(46, 230, 197, 0)");
@@ -394,8 +403,8 @@
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(e.radius - 4, 0); ctx.stroke();
           ctx.restore();
           ctx.fillStyle = flash ? "#ffffff" : p2 ? "#ff3b3b" : "#ff6b4a";
-          ctx.shadowColor = "#ff4e4e"; ctx.shadowBlur = p2 ? 22 : 14;
-          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); 
           ctx.fillStyle = "#ffe18a"; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
         } else if (e.type === "boss_pendulum" || e.type === "sub_pendulum") {
           const p2 = e.phase === 2;
@@ -418,8 +427,8 @@
           drawGear(ctx, 0, 0, e.radius + 5, e.radius - 5, 14, -time * (p2 ? 1.8 : 0.9), flash ? "#ffffff" : "#13262b", flash ? "#ffe18a" : "#2ee6c5", 16);
           drawGear(ctx, 0, 0, e.radius - 12, e.radius - 20, 10, time * 1.9, "#1c222e", "#f2c14e", 8);
           ctx.fillStyle = flash ? "#ffffff" : p2 ? "#ffffff" : "#a6fff1";
-          ctx.shadowColor = "#2ee6c5"; ctx.shadowBlur = p2 ? 22 : 14;
-          ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          
+          ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill(); 
         } else {
           if (e.charging) {
             const chargePct = 1 - Math.max(0, e.fireTimer / e.telegraphTime);
@@ -428,8 +437,8 @@
           }
           drawGear(ctx, 0, 0, e.radius + 3, e.radius - 3, 8, -time * 0.9 + e.spin, flash ? "#ffffff" : "#261d1c", flash ? "#ffe18a" : "#b98448", 7);
           ctx.save(); ctx.rotate(e.angle); ctx.fillStyle = flash ? "#ffffff" : "#d9a93d"; ctx.fillRect(4, -3.5, e.radius + 6, 7); ctx.restore();
-          ctx.fillStyle = flash ? "#ffffff" : e.charging ? "#ff8a8a" : "#ff5b5b"; ctx.shadowColor = "#ff5b5b"; ctx.shadowBlur = e.charging ? 14 : 7;
-          ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.fillStyle = flash ? "#ffffff" : e.charging ? "#ff8a8a" : "#ff5b5b"; 
+          ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, Math.PI * 2); ctx.fill(); 
         }
 
         if (e.frozenTime > 0) {
@@ -464,23 +473,31 @@
     }
 
     drawBullets(ctx, bullets, enemyBullets) {
-      for (const b of bullets) {
+      // Fast halo rendering with zero shadowBlur passes
+      for (let i = 0; i < bullets.length; i++) {
+        const b = bullets[i];
         const scale = Math.max(0.85, (b.radius || 5.5) / 5.5);
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
         const mainColor = b.vamp ? "#ff78c8" : b.isCrit ? "#ffe18a" : "#2ee6c5";
         const coreColor = b.isCrit ? "#ffffff" : b.vamp ? "#ffd6ef" : "#ffe8a3";
-        ctx.shadowColor = mainColor; ctx.shadowBlur = b.isCrit ? 16 : 12; ctx.fillStyle = mainColor;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.globalAlpha = 0.28; ctx.fillStyle = mainColor;
+        ctx.beginPath(); ctx.ellipse(0, 0, 14.5 * scale, 7.2 * scale, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = mainColor;
         ctx.beginPath(); ctx.ellipse(0, 0, 9.5 * scale, 4 * scale, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = coreColor; ctx.beginPath(); ctx.ellipse(2 * scale, 0, 4.5 * scale, 2 * scale, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      for (const b of enemyBullets) {
-        ctx.save(); ctx.translate(b.x, b.y);
-        ctx.shadowColor = b.color || "#ff5b5b"; ctx.shadowBlur = 12; ctx.fillStyle = b.color || "#ff5b5b";
-        ctx.beginPath(); ctx.arc(0, 0, b.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffd6a0"; ctx.beginPath(); ctx.arc(0, 0, b.radius * 0.45, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+      for (let i = 0; i < enemyBullets.length; i++) {
+        const b = enemyBullets[i];
+        const col = b.color || "#ff5b5b";
+        ctx.globalAlpha = 0.26; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius * 1.65, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffd6a0";
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.globalAlpha = 1;
     }
 
     drawRipples(ctx, ripples) {
@@ -502,10 +519,13 @@
     }
 
     drawParticles(ctx, particles) {
-      for (const pt of particles) {
-        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.globalAlpha = 1;
     }
 
     drawPopups(ctx, popups) {
@@ -554,8 +574,8 @@
       ctx.beginPath(); ctx.moveTo(6 - recoil, 0); ctx.lineTo(player.radius + 14 - recoil, 0); ctx.stroke();
       ctx.fillStyle = "#2ee6c5";
       ctx.beginPath(); ctx.moveTo(player.radius + 20 - recoil, 0); ctx.lineTo(player.radius + 12 - recoil, -4); ctx.lineTo(player.radius + 12 - recoil, 4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#2ee6c5"; ctx.shadowColor = "#2ee6c5"; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(5, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#2ee6c5"; 
+      ctx.beginPath(); ctx.arc(5, 0, 5.2, 0, Math.PI * 2); ctx.fill(); 
       ctx.fillStyle = "#ffe18a"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
       ctx.restore(); ctx.restore();
     }

@@ -190,8 +190,15 @@
     };
 
     const hazards = generateHazards(floorNum, room);
-    const lateExtra = floorNum >= 10 ? Math.floor((floorNum - 10) * 0.65) : 0;
-    const baseCount = Math.min(48, 4 + Math.floor(floorNum * 1.45) + lateExtra + (isEliteFloor ? 5 : 0));
+    let baseCount;
+    if (floorNum <= 4) {
+      baseCount = 2 + floorNum; // Gentle early floors: 3, 4, 5, 6
+    } else if (floorNum < 10) {
+      baseCount = 3 + Math.floor(floorNum * 1.05) + (isEliteFloor ? 2 : 0); // Floor 5 Sanctum: 10
+    } else {
+      const lateExtra = Math.floor((floorNum - 10) * 1.15);
+      baseCount = Math.min(48, 12 + Math.floor((floorNum - 10) * 1.35) + lateExtra + (isEliteFloor ? 6 : 0));
+    }
     const enemySpecs = [];
     for (let i = 0; i < baseCount; i++) {
       let type = pickEnemyType(floorNum);

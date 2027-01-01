@@ -13,18 +13,18 @@
     { id: "long_pendulum", name: "Long Pendulum", tier: "common", icon: "→", desc: "+16% bolt speed." },
     { id: "reinforced_bezel", name: "Reinforced Bezel", tier: "common", icon: "⬡", desc: "-12% time lost when hit." },
     { id: "gear_magnet", name: "Gear Magnet", tier: "common", icon: "◎", desc: "+60px gear pull radius." },
-    { id: "heavy_bolts", name: "Heavy Clockbolts", tier: "common", icon: "●", desc: "+28% bolt size & +10% dmg." },
-    { id: "extra_wound", name: "Extra Winding", tier: "common", icon: "⊕", desc: "Instant +8.0s and +2.0s clear bonus." },
+    { id: "heavy_bolts", name: "Heavy Clockbolts", tier: "uncommon", icon: "●", desc: "+28% bolt size & +10% dmg." },
+    { id: "extra_wound", name: "Extra Winding", tier: "uncommon", icon: "⊕", desc: "Instant +8.0s and +2.0s clear bonus." },
     { id: "spring_coil", name: "Spring Coil", tier: "common", icon: "⟿", desc: "+15% dash speed & reach." },
-    { id: "clockmakers_edge", name: "Clockmaker's Edge", tier: "common", icon: "✦", desc: "+12% critical hit chance (2× dmg)." },
-    { id: "copper_capacitor", name: "Copper Capacitor", tier: "common", icon: "▲", desc: "+25% critical hit damage." },
+    { id: "clockmakers_edge", name: "Clockmaker's Edge", tier: "uncommon", icon: "✦", desc: "+12% critical hit chance (2× dmg)." },
+    { id: "copper_capacitor", name: "Copper Capacitor", tier: "uncommon", icon: "▲", desc: "+25% critical hit damage." },
     { id: "steady_hand", name: "Steady Hand", tier: "common", icon: "⌖", desc: "+8% fire rate & +8% dmg." },
-    { id: "spare_cogs", name: "Spare Cogs", tier: "common", icon: "⚙", desc: "40% chance for +1 extra gear per kill." },
-    { id: "brass_plating", name: "Brass Plating", tier: "common", icon: "⛨", desc: "+0.28s invulnerability after hits." },
-    { id: "tick_siphon", name: "Tick Siphon", tier: "common", icon: "⌛", desc: "+1.8s bonus on Brute kills." },
-    { id: "kinetic_winding", name: "Kinetic Winding", tier: "common", icon: "⟲", desc: "Moving recharges dash 20% faster." },
+    { id: "spare_cogs", name: "Spare Cogs", tier: "uncommon", icon: "⚙", desc: "40% chance for +1 extra gear per kill." },
+    { id: "brass_plating", name: "Brass Plating", tier: "uncommon", icon: "⛨", desc: "+0.28s invulnerability after hits." },
+    { id: "tick_siphon", name: "Tick Siphon", tier: "uncommon", icon: "⌛", desc: "+1.8s bonus on Brute kills." },
+    { id: "kinetic_winding", name: "Kinetic Winding", tier: "uncommon", icon: "⟲", desc: "Moving recharges dash 20% faster." },
     { id: "twin_ticks", name: "Twin Ticks", tier: "common", icon: "∥", desc: "+10% damage & +6% fire rate." },
-    { id: "pocket_sundial", name: "Pocket Sundial", tier: "common", icon: "☼", desc: "+3.0s bonus when clearing a floor." },
+    { id: "pocket_sundial", name: "Pocket Sundial", tier: "uncommon", icon: "☼", desc: "+3.0s bonus when clearing a floor." },
 
     // ================= RARE (16) =================
     { id: "ricochet_gears", name: "Ricochet Gears", tier: "rare", icon: "⤾", desc: "Bolts bounce +1 time off walls & pillars." },
@@ -33,16 +33,16 @@
     { id: "streak_pendulum", name: "Streak Pendulum", tier: "rare", icon: "🔥", desc: "Every 3 kills in a row grants +2.5s." },
     { id: "frost_escapement", name: "Frost Escapement", tier: "rare", icon: "❄", desc: "Dashing slows nearby foes 40% for 2.2s." },
     { id: "aftershock_spring", name: "Aftershock Spring", tier: "rare", icon: "✺", desc: "Dashing damages enemies you pass through." },
-    { id: "vampiric_chime", name: "Vampiric Chime", tier: "rare", icon: "♪", desc: "Every 10th shot steals +1.0s on hit." },
-    { id: "chain_lightning", name: "Arcing Coil", tier: "rare", icon: "↯", desc: "28% chance on hit to zap a nearby foe." },
-    { id: "explosive_cogs", name: "Explosive Cogs", tier: "rare", icon: "✸", desc: "Killed foes detonate for AoE damage." },
+    { id: "vampiric_chime", name: "Vampiric Chime", tier: "epic", icon: "♪", desc: "Every 10th shot steals +1.0s on hit." },
+    { id: "chain_lightning", name: "Arcing Coil", tier: "epic", icon: "↯", desc: "28% chance on hit to zap a nearby foe." },
+    { id: "explosive_cogs", name: "Explosive Cogs", tier: "epic", icon: "✸", desc: "Killed foes detonate for AoE damage." },
     { id: "chrono_dash", name: "Chrono Dash", tier: "rare", icon: "⏩", desc: "Dashing grants +35% fire rate for 1.8s." },
-    { id: "giant_pendulum", name: "Giant Pendulum", tier: "rare", icon: "◉", desc: "+32% damage & +38% bolt size." },
+    { id: "giant_pendulum", name: "Giant Pendulum", tier: "epic", icon: "◉", desc: "+32% damage & +38% bolt size." },
     { id: "rapid_metronome", name: "Rapid Metronome", tier: "rare", icon: "♩", desc: "+28% fire rate & +12% bolt speed." },
     { id: "golden_magnet", name: "Golden Magnet", tier: "rare", icon: "⬟", desc: "+1 gear on every kill & wider pull." },
     { id: "time_buffer", name: "Time Buffer", tier: "rare", icon: "⛊", desc: "Negate the first hit you take each floor." },
-    { id: "seeking_hand", name: "Seeking Hand", tier: "rare", icon: "✧", desc: "Bolts gently home toward nearby foes." },
-    { id: "momentum_engine", name: "Momentum Engine", tier: "rare", icon: "»", desc: "Consecutive hits ramp fire rate up to +45%." },
+    { id: "seeking_hand", name: "Seeking Hand", tier: "epic", icon: "✧", desc: "Bolts gently home toward nearby foes." },
+    { id: "momentum_engine", name: "Momentum Engine", tier: "epic", icon: "»", desc: "Consecutive hits ramp fire rate up to +45%." },
 
     // ================= LEGENDARY (10) =================
     { id: "chrono_freeze", name: "Chrono Freeze", tier: "legendary", icon: "⏸", desc: "Dashing freezes time & enemies for 1.5s." },
@@ -72,12 +72,22 @@
 
   function pickTier(floorNum) {
     const r = Math.random();
-    const cursedChance = floorNum >= 3 ? 0.14 : 0.08;
-    const legChance = Math.min(0.24, 0.08 + floorNum * 0.02);
-    const rareChance = Math.min(0.42, 0.28 + floorNum * 0.02);
-    if (r < cursedChance) return "cursed";
-    if (r < cursedChance + legChance) return "legendary";
-    if (r < cursedChance + legChance + rareChance) return "rare";
+    // Much rarer Legendary & Cursed; 6 distinct tiers ramping smoothly with floor depth
+    const cursedChance = floorNum < 3 ? 0 : Math.min(0.065, 0.008 + (floorNum - 3) * 0.0028);
+    const legChance = floorNum < 2 ? 0.005 : Math.min(0.075, 0.008 + floorNum * 0.0028);
+    const epicChance = floorNum < 2 ? 0.02 : Math.min(0.14, 0.025 + floorNum * 0.005);
+    const rareChance = Math.min(0.23, 0.09 + floorNum * 0.006);
+    const uncommonChance = Math.max(0.21, 0.27 - floorNum * 0.002);
+    let acc = cursedChance;
+    if (r < acc) return "cursed";
+    acc += legChance;
+    if (r < acc) return "legendary";
+    acc += epicChance;
+    if (r < acc) return "epic";
+    acc += rareChance;
+    if (r < acc) return "rare";
+    acc += uncommonChance;
+    if (r < acc) return "uncommon";
     return "common";
   }
 

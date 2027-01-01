@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tickfall" />
+  <meta name="theme-color" content="#07090d" />
   <title>Tickfall: The Endless Deadline</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="manifest" href="manifest.json?v=13" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13" />
+  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=13" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <div id="game-root">
@@ -54,10 +62,6 @@
           <span class="hud-label">BUILD</span>
           <span id="upgrades-count-display" class="hud-value teal-val">0</span>
         </button>
-        <button id="shop-btn" class="hud-badge compact-badge clickable-badge hidden" type="button" title="Relic Shop (B)">
-          <span class="hud-label">SHOP</span>
-          <span class="hud-value gold-val">B</span>
-        </button>
       </div>
 
       <div class="hud-center">
@@ -77,12 +81,19 @@
       </div>
 
       <div class="hud-right">
+        <button id="shop-btn" class="hud-badge compact-badge clickable-badge hidden" type="button" title="Relic Shop (B) ? Available anytime after Floor 20">
+          <span class="hud-label">SHOP</span>
+          <span class="hud-value gold-val">B</span>
+        </button>
         <div class="dash-pill">
           <span class="hud-label">DASH</span>
           <div class="dash-bar-track">
             <div id="dash-bar-fill" class="dash-bar-fill"></div>
           </div>
         </div>
+        <button id="touch-pause-btn" class="icon-btn touch-only-btn" type="button" title="Pause" aria-label="Pause game">
+          <span>❚❚</span>
+        </button>
         <button id="mute-btn" class="icon-btn" type="button" title="Toggle audio (M)" aria-label="Toggle audio">
           <span id="mute-icon">♪</span>
         </button>
@@ -100,6 +111,23 @@
         <span><kbd>Tab</kbd> Build</span>
         <span><kbd>M</kbd> Mute</span>
         <span><kbd>Esc</kbd> Pause</span>
+      </div>
+
+      <!-- Touch Controls (shown only on touch devices) -->
+      <div id="touch-controls" class="touch-controls" aria-hidden="true">
+        <div id="touch-move-zone" class="touch-zone touch-zone-left">
+          <div id="touch-move-base" class="touch-stick-base">
+            <div id="touch-move-knob" class="touch-stick-knob"></div>
+          </div>
+          <span class="touch-zone-label">MOVE</span>
+        </div>
+        <div id="touch-aim-zone" class="touch-zone touch-zone-right">
+          <div id="touch-aim-base" class="touch-stick-base touch-stick-aim">
+            <div id="touch-aim-knob" class="touch-stick-knob touch-knob-aim"></div>
+          </div>
+          <span class="touch-zone-label">AIM · FIRE</span>
+        </div>
+        <button id="touch-dash-btn" class="touch-dash-btn" type="button" aria-label="Dash">DASH</button>
       </div>
     </div>
 
@@ -175,6 +203,7 @@
       <div class="draft-shell">
         <p class="eyebrow">TIMER PAUSED · FLOOR <span id="draft-floor-num">1</span> CLEARED</p>
         <h2 class="draft-title">Choose an Upgrade</h2>
+        <div class="anim-sweep-track" aria-hidden="true"><div id="draft-sweep-fill" class="anim-sweep-fill"></div></div>
         <p id="draft-sub" class="draft-sub">Pick 1 of 3 clockwork modifications (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) to unlock the gate.</p>
         <div id="upgrade-cards" class="upgrade-cards"></div>
         <button id="draft-shop-btn" class="secondary-btn hidden" type="button" style="margin-top:16px;">Open Relic Shop (Floor 20+)</button>
@@ -292,6 +321,7 @@
       <div class="overlay-card">
         <p class="eyebrow danger-text">DEADLINE REACHED</p>
         <h2 class="gameover-title">Time Expired</h2>
+        <div class="anim-sweep-track danger-sweep" aria-hidden="true"><div id="gameover-sweep-fill" class="anim-sweep-fill"></div></div>
         <p class="flavor compact-flavor">The tower's hands have stopped for you.</p>
         <div class="stats-grid">
           <div class="stat-box">
@@ -328,12 +358,12 @@
       el.textContent = "Tickfall startup error:\n" + (e.message || e.error) + "\nFile: " + (e.filename || "?") + ":" + (e.lineno || "?") + ":" + (e.colno || "?");
     });
   </script>
-  <script src="js/storage.js?v=10"></script>
-  <script src="js/audio.js?v=10"></script>
-  <script src="js/entities.js?v=10"></script>
-  <script src="js/floors.js?v=10"></script>
-  <script src="js/upgrades.js?v=10"></script>
-  <script src="js/renderer.js?v=10"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/storage.js?v=13"></script>
+  <script src="js/audio.js?v=13"></script>
+  <script src="js/entities.js?v=13"></script>
+  <script src="js/floors.js?v=13"></script>
+  <script src="js/upgrades.js?v=13"></script>
+  <script src="js/renderer.js?v=13"></script>
+  <script src="js/game.js?v=13"></script>
 </body>
 </html>

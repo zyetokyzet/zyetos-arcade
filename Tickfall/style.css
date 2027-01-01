@@ -1142,3 +1142,319 @@ kbd {
   cursor: wait;
   transform: none !important;
 }
+
+
+/* 3-second clockwork reveal animation (non-blocking) */
+.anim-sweep-track {
+  width: min(360px, 80%);
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.anim-sweep-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2ee6c5, #f2c14e, #ffe18a);
+  box-shadow: 0 0 10px rgba(242, 193, 78, 0.65);
+}
+.danger-sweep .anim-sweep-fill {
+  background: linear-gradient(90deg, #ff4e4e, #ff9c42, #f2c14e);
+  box-shadow: 0 0 10px rgba(255, 91, 91, 0.65);
+}
+@keyframes clockworkSweep3s {
+  0% { width: 0%; opacity: 0.9; }
+  85% { width: 100%; opacity: 1; }
+  100% { width: 100%; opacity: 0.4; }
+}
+@keyframes clockworkCardReveal {
+  0% { opacity: 0; transform: translateY(18px) scale(0.96); }
+  25% { opacity: 1; transform: translateY(0) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.reveal-anim .anim-sweep-fill {
+  animation: clockworkSweep3s 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.reveal-anim .upgrade-card {
+  animation: clockworkCardReveal 3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reveal-anim .upgrade-card:nth-child(2) { animation-delay: 0.08s; }
+.reveal-anim .upgrade-card:nth-child(3) { animation-delay: 0.16s; }
+.reveal-anim .overlay-card {
+  animation: clockworkCardReveal 3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
+/* Additional rarity tiers: Uncommon & Epic */
+.upgrade-card.tier-uncommon {
+  border-color: rgba(78, 224, 138, 0.58);
+  box-shadow: inset 0 0 18px rgba(78, 224, 138, 0.06);
+}
+.upgrade-card.tier-uncommon:hover {
+  border-color: #82f5b2;
+  box-shadow: 0 12px 30px rgba(78, 224, 138, 0.28);
+}
+.upgrade-card.tier-uncommon .upg-tier {
+  color: #4ee08a;
+}
+
+.upgrade-card.tier-epic {
+  border-color: rgba(197, 123, 255, 0.72);
+  background: linear-gradient(180deg, rgba(32, 20, 48, 0.96), rgba(14, 11, 20, 0.98));
+  box-shadow: 0 0 22px rgba(197, 123, 255, 0.2), inset 0 0 22px rgba(197, 123, 255, 0.1);
+}
+.upgrade-card.tier-epic:hover {
+  border-color: #dfb4ff;
+  box-shadow: 0 14px 36px rgba(197, 123, 255, 0.38);
+}
+.upgrade-card.tier-epic .upg-tier {
+  color: #c57bff;
+}
+
+/* Mobile & iPhone Home Screen (PWA) Support */
+html,
+body,
+#game-root {
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game-canvas,
+.touch-controls,
+.touch-zone,
+.touch-dash-btn {
+  touch-action: none;
+}
+
+#hud {
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.overlay {
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.overlay-card,
+.workshop-card,
+.draft-shell {
+  max-height: 92dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.touch-only-btn,
+.touch-controls {
+  display: none;
+}
+
+body.is-touch .touch-only-btn {
+  display: inline-grid;
+}
+
+body.is-touch .touch-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+body.is-touch .hud-controls {
+  display: none;
+}
+
+body.is-touch #game-canvas {
+  cursor: default;
+}
+
+body.is-touch.overlay-open .touch-controls {
+  display: none;
+}
+
+.touch-zone {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 40vw;
+  max-width: 240px;
+  height: 44vh;
+  max-height: 220px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+}
+
+.touch-zone-left {
+  left: max(12px, env(safe-area-inset-left));
+}
+
+.touch-zone-right {
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.touch-stick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 193, 78, 0.08) 0%, rgba(12, 16, 23, 0.42) 72%);
+  border: 2px solid rgba(242, 193, 78, 0.34);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+
+.touch-stick-base.active {
+  border-color: rgba(242, 193, 78, 0.78);
+}
+
+.touch-stick-aim {
+  background: radial-gradient(circle, rgba(46, 230, 197, 0.08) 0%, rgba(12, 16, 23, 0.42) 72%);
+  border-color: rgba(46, 230, 197, 0.34);
+}
+
+.touch-stick-aim.active {
+  border-color: rgba(46, 230, 197, 0.85);
+}
+
+.touch-stick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 225, 138, 0.75), rgba(217, 169, 61, 0.45));
+  border: 1.5px solid rgba(255, 225, 138, 0.75);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  will-change: transform;
+}
+
+.touch-knob-aim {
+  background: radial-gradient(circle at 35% 35%, rgba(166, 255, 241, 0.75), rgba(46, 230, 197, 0.45));
+  border-color: rgba(166, 255, 241, 0.8);
+}
+
+.touch-zone-label {
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(233, 236, 242, 0.48);
+  pointer-events: none;
+}
+
+.touch-dash-btn {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 150px);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  pointer-events: auto;
+  border: 2px solid rgba(46, 230, 197, 0.68);
+  background: radial-gradient(circle, rgba(46, 230, 197, 0.28), rgba(10, 16, 24, 0.76));
+  color: #a6fff1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+}
+
+.touch-dash-btn.on-cooldown {
+  opacity: 0.45;
+  border-color: rgba(146, 160, 181, 0.45);
+  color: var(--text-muted);
+}
+
+@media (max-width: 780px), (max-height: 520px) {
+  #hud {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .hud-badge,
+  .dash-pill {
+    padding: 5px 8px;
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .compact-badge {
+    min-width: 44px;
+    padding: 5px 7px;
+  }
+  .hud-label {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .hud-value {
+    font-size: 12px;
+  }
+  .timer-frame {
+    padding: 6px 14px;
+  }
+  .timer-value {
+    font-size: 26px;
+  }
+  .timer-sub {
+    font-size: 8px;
+  }
+  .dash-pill {
+    display: none;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+  .touch-stick-base {
+    width: 98px;
+    height: 98px;
+  }
+  .touch-stick-knob {
+    width: 42px;
+    height: 42px;
+  }
+  .touch-dash-btn {
+    width: 60px;
+    height: 60px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
+  }
+  .menu-shell {
+    gap: 14px;
+  }
+  .title {
+    font-size: 38px;
+  }
+  .menu-btn {
+    padding: 11px 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hud-left .compact-badge:nth-child(3) {
+    display: none;
+  }
+  .boss-hud {
+    width: min(300px, 64vw);
+  }
+}

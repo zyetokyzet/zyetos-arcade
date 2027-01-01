@@ -1,0 +1,25 @@
+{
+  "name": "Tickfall: The Endless Deadline",
+  "short_name": "Tickfall",
+  "description": "A top-down clockwork roguelike where time is your only health.",
+  "start_url": "./index.html?launcher=tickfall",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

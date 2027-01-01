@@ -19,7 +19,14 @@
   } = window.Tickfall;
 
   const params = new URLSearchParams(window.location.search);
-  const launchedProperly = params.get("launcher") === "tickfall";
+  const isStandalone =
+    window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  const launchedProperly = params.get("launcher") === "tickfall" || isStandalone;
+  const detectTouch = () =>
+    "ontouchstart" in window ||
+    navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 
   const lockOverlay = document.getElementById("lock-overlay");
   const menuOverlay = document.getElementById("menu-overlay");
@@ -76,6 +83,14 @@
   const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
   const muteBtn = document.getElementById("mute-btn");
   const muteIcon = document.getElementById("mute-icon");
+  const touchPauseBtn = document.getElementById("touch-pause-btn");
+  const touchMoveZone = document.getElementById("touch-move-zone");
+  const touchMoveBase = document.getElementById("touch-move-base");
+  const touchMoveKnob = document.getElementById("touch-move-knob");
+  const touchAimZone = document.getElementById("touch-aim-zone");
+  const touchAimBase = document.getElementById("touch-aim-base");
+  const touchAimKnob = document.getElementById("touch-aim-knob");
+  const touchDashBtn = document.getElementById("touch-dash-btn");
 
   const optAudio = document.getElementById("opt-audio");
   const optShake = document.getElementById("opt-shake");
@@ -162,6 +177,9 @@
     mines: [], lightningArcs: [], nextEnemyId: 1,
     flashAlpha: 0, hitStop: 0, settings: { shake: true, vignette: true },
     keys: new Set(), mouseDown: false,
+    isTouch: detectTouch(),
+    touchMove: { id: null, ox: 0, oy: 0, dx: 0, dy: 0, active: false },
+    touchAim: { id: null, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0, active: false },
     mouseScreen: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
     enemies: [], bullets: [], enemyBullets: [], gears: [], popups: [], particles: [], afterimages: [], ripples: [],
     dust: Array.from({ length: 42 }, (_, i) => ({
@@ -280,6 +298,7 @@
     { id: "buffer_shield", name: "Buffer Shield", icon: "?", cost: 35, desc: "Activate a Time Buffer hit shield." },
     { id: "second_wind", name: "Second Wind", icon: "?", cost: 65, desc: "Refill an emergency Second Wind revive." },
     { id: "mystery_rare", name: "Rare Cog", icon: "?", cost: 45, desc: "Gain 1 random Rare upgrade stack." },
+    { id: "mystery_epic", name: "Epic Core", icon: "?", cost: 60, desc: "Gain 1 random Epic upgrade stack." },
     { id: "grand_relic", name: "Grand Relic", icon: "?", cost: 85, desc: "Gain 1 random Legendary upgrade stack." },
     { id: "cursed_bargain", name: "Cursed Bargain", icon: "?", cost: 55, desc: "Gain 1 random Cursed relic + 10.0s." }
   ];
@@ -332,6 +351,9 @@
         } else if (item.id === "mystery_rare") {
           const u = grantRandomUpgrade("rare");
           if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#6ec3ff", 1.15);
+        } else if (item.id === "mystery_epic") {
+          const u = grantRandomUpgrade("epic");
+          if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#c57bff", 1.15);
         } else if (item.id === "grand_relic") {
           const u = grantRandomUpgrade("legendary");
           if (u) addPopup(0, -30, `${u.name.toUpperCase()}!`, "#ffe18a", 1.2);
@@ -398,23 +420,23 @@
 
   function openUpgradeDraft() {
     state.draftOpen = true;
-    state.draftLockTime = 3.0;
+    state.draftLockTime = 0;
     state.mouseDown = false;
     state.keys.clear();
     state.draftChoices = rollUpgradeChoices(state.floor, state.ownedUpgrades);
     draftFloorNum.textContent = String(state.floor);
     upgradeCards.innerHTML = "";
-    upgradeCards.classList.add("input-locked");
+    upgradeCards.classList.remove("input-locked");
     if (draftSub) {
-      draftSub.classList.add("is-locked");
-      draftSub.textContent = "Unlocks in 3s... (prevents accidental clicks)";
+      draftSub.classList.remove("is-locked");
+      draftSub.innerHTML = 'Pick 1 of 3 clockwork modifications (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) to unlock the gate.';
     }
 
     state.draftChoices.forEach((upg, idx) => {
       const count = state.ownedUpgrades[upg.id] || 0;
       const card = document.createElement("button");
       card.type = "button";
-      card.disabled = true;
+      card.disabled = false;
       card.className = `upgrade-card tier-${upg.tier}`;
 
       const drawbackHtml = upg.drawback ? `<div class="upg-drawback">${upg.drawback}</div>` : "";
@@ -433,6 +455,9 @@
       upgradeCards.appendChild(card);
     });
 
+    upgradeOverlay.classList.remove("reveal-anim");
+    void upgradeOverlay.offsetWidth;
+    upgradeOverlay.classList.add("reveal-anim");
     upgradeOverlay.classList.remove("hidden");
     updateHud();
     syncBodyClass();
@@ -463,7 +488,8 @@
     if (draftSub) draftSub.classList.remove("is-locked");
     upgradeOverlay.classList.add("hidden");
     floorClearBanner.classList.remove("hidden");
-    addPopup(0, -40, `${upg.name.toUpperCase()}!`, upg.tier === "cursed" ? "#ff6b9a" : upg.tier === "legendary" ? "#ffe18a" : "#2ee6c5", 1.1);
+    const tierCol = upg.tier === "cursed" ? "#ff6b9a" : upg.tier === "legendary" ? "#ffe18a" : upg.tier === "epic" ? "#c57bff" : upg.tier === "uncommon" ? "#4ee08a" : "#2ee6c5";
+    addPopup(0, -40, `${upg.name.toUpperCase()}!`, tierCol, 1.1);
     persistRunState();
     updateHud();
     syncBodyClass();
@@ -679,15 +705,18 @@
     state.shopUnlocked = false; state.shopOpen = false;
     shopOverlay.classList.add("hidden"); shopBtn.classList.add("hidden"); draftShopBtn.classList.add("hidden");
     persistProgress();
-    state.gameOver = true; state.gameOverLockTime = 3.0; state.timeLeft = 0; state.mouseDown = false; state.keys.clear();
-    retryBtn.disabled = true;
-    gameoverMenuBtn.disabled = true;
-    retryBtn.textContent = "Wind Again (3s)";
+    state.gameOver = true; state.gameOverLockTime = 0; state.timeLeft = 0; state.mouseDown = false; state.keys.clear();
+    retryBtn.disabled = false;
+    gameoverMenuBtn.disabled = false;
+    retryBtn.textContent = "Wind Again (Enter)";
     audio.playGameOver(); updateHud();
     statFloor.textContent = String(state.floor);
     statSurvived.textContent = `${state.elapsed.toFixed(1)}s`;
     statKills.textContent = String(state.kills);
     statGears.textContent = String(state.gearsCollected);
+    gameoverOverlay.classList.remove("reveal-anim");
+    void gameoverOverlay.offsetWidth;
+    gameoverOverlay.classList.add("reveal-anim");
     gameoverOverlay.classList.remove("hidden"); syncBodyClass();
   }
 
@@ -707,9 +736,11 @@
   }
 
   function toggleMute() { audio.unlock(); setMutedUI(!audio.muted); }
-  function addPopup(x, y, text, color, life = 0.85) { state.popups.push({ x, y, vy: -46, text, color, life, maxLife: life }); }
+  function addPopup(x, y, text, color, life = 0.85) {
+    if (state.popups.length > 32) state.popups.shift(); state.popups.push({ x, y, vy: -46, text, color, life, maxLife: life }); }
 
   function burstParticles(x, y, count, colorA, colorB, minSpd = 60, maxSpd = 210) {
+    if (state.particles.length > 160) return;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const spd = minSpd + Math.random() * (maxSpd - minSpd);
@@ -843,7 +874,11 @@
     gearCount = Math.round(gearCount * m.gearMult);
     for (let g = 0; g < gearCount; g++) {
       const a = Math.random() * Math.PI * 2, spd = 55 + Math.random() * (e.isBoss ? 180 : 85);
-      state.gears.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, phase: Math.random() * Math.PI * 2 });
+      if (state.gears.length < 70) {
+        state.gears.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, phase: Math.random() * Math.PI * 2 });
+      } else {
+        state.gearsCollected += 1; save.gears += 1;
+      }
     }
 
     if (e.isBoss) {
@@ -987,15 +1022,30 @@
     return hit;
   }
 
+  if (state.isTouch) document.body.classList.add("is-touch");
+
   function getMoveInput() {
     let mx = 0, my = 0;
     if (state.keys.has("KeyW") || state.keys.has("ArrowUp")) my -= 1;
     if (state.keys.has("KeyS") || state.keys.has("ArrowDown")) my += 1;
     if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) mx -= 1;
     if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) mx += 1;
+    if (state.touchMove.active) {
+      mx += state.touchMove.dx;
+      my += state.touchMove.dy;
+    }
     const len = Math.hypot(mx, my);
-    if (len > 0) { mx /= len; my /= len; }
+    if (len > 1 || (len > 0 && !state.touchMove.active)) { mx /= len; my /= len; }
     return { mx, my };
+  }
+
+  function resetTouchInputs() {
+    state.touchMove.id = null; state.touchMove.dx = 0; state.touchMove.dy = 0; state.touchMove.active = false;
+    state.touchAim.id = null; state.touchAim.dx = 0; state.touchAim.dy = 0; state.touchAim.mag = 0; state.touchAim.active = false;
+    if (touchMoveKnob) touchMoveKnob.style.transform = "translate3d(0,0,0)";
+    if (touchAimKnob) touchAimKnob.style.transform = "translate3d(0,0,0)";
+    if (touchMoveBase) touchMoveBase.classList.remove("active");
+    if (touchAimBase) touchAimBase.classList.remove("active");
   }
 
   function triggerDash() {
@@ -1030,7 +1080,7 @@
       state.ripples.push({ x: p.x, y: p.y, radius: 16, maxRadius: 140, life: 0.42, maxLife: 0.42, color: "#8efff0" });
     }
 
-    if (m.zeroPointMine > 0) {
+    if (m.zeroPointMine > 0 && state.mines.length < 10) {
       state.mines.push({ x: p.x, y: p.y, radius: 95, fuse: 2.2, damage: 48 * m.zeroPointMine * m.damageMult });
     }
   }
@@ -1113,7 +1163,7 @@
       toggleBuildOverlay();
       return;
     }
-    if (code === "KeyB" && state.started && !state.gameOver && !state.paused && state.shopUnlocked) {
+    if (code === "KeyB" && state.started && !state.gameOver && state.shopUnlocked) {
       toggleShopOverlay();
       return;
     }
@@ -1143,7 +1193,104 @@
     if (state.started && !state.paused && !state.gameOver && !state.transitioning && !state.buildOpen && code === "Space") triggerDash();
   });
   window.addEventListener("keyup", (e) => state.keys.delete(e.code));
-  window.addEventListener("blur", () => { state.keys.clear(); state.mouseDown = false; });
+  window.addEventListener("blur", () => { state.keys.clear(); state.mouseDown = false; resetTouchInputs(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { state.keys.clear(); state.mouseDown = false; resetTouchInputs(); }
+  });
+
+  function enableTouchMode() {
+    if (!state.isTouch) {
+      state.isTouch = true;
+      document.body.classList.add("is-touch");
+    }
+    audio.unlock();
+  }
+  window.addEventListener("touchstart", enableTouchMode, { once: true, passive: true });
+
+  function updateJoystickVisual(stick, base, knob, clientX, clientY) {
+    const maxR = base ? Math.max(30, base.offsetWidth * 0.36) : 36;
+    const rawX = clientX - stick.ox;
+    const rawY = clientY - stick.oy;
+    const dist = Math.hypot(rawX, rawY);
+    const clamped = Math.min(dist, maxR);
+    const nx = dist > 0 ? rawX / dist : 0;
+    const ny = dist > 0 ? rawY / dist : 0;
+    stick.dx = nx * (clamped / maxR);
+    stick.dy = ny * (clamped / maxR);
+    stick.mag = clamped / maxR;
+    if (knob) knob.style.transform = `translate3d(${(nx * clamped).toFixed(1)}px, ${(ny * clamped).toFixed(1)}px, 0)`;
+  }
+
+  function bindJoystick(zone, base, knob, stick) {
+    if (!zone || !base || !knob) return;
+    zone.addEventListener("touchstart", (e) => {
+      if (!state.started || state.paused || state.gameOver || state.transitioning || state.draftOpen || state.buildOpen || state.shopOpen || state.workshopOpen) return;
+      e.preventDefault();
+      audio.unlock();
+      if (stick.id !== null) return;
+      const t = e.changedTouches[0];
+      const rect = base.getBoundingClientRect();
+      stick.id = t.identifier;
+      stick.ox = rect.left + rect.width * 0.5;
+      stick.oy = rect.top + rect.height * 0.5;
+      stick.active = true;
+      base.classList.add("active");
+      updateJoystickVisual(stick, base, knob, t.clientX, t.clientY);
+    }, { passive: false });
+
+    zone.addEventListener("touchmove", (e) => {
+      if (stick.id === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === stick.id) {
+          e.preventDefault();
+          updateJoystickVisual(stick, base, knob, t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+      if (stick.id === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === stick.id) {
+          stick.id = null;
+          stick.dx = 0; stick.dy = 0; stick.mag = 0; stick.active = false;
+          base.classList.remove("active");
+          knob.style.transform = "translate3d(0,0,0)";
+          break;
+        }
+      }
+    };
+    zone.addEventListener("touchend", endTouch, { passive: true });
+    zone.addEventListener("touchcancel", endTouch, { passive: true });
+  }
+
+  bindJoystick(touchMoveZone, touchMoveBase, touchMoveKnob, state.touchMove);
+  bindJoystick(touchAimZone, touchAimBase, touchAimKnob, state.touchAim);
+
+  if (touchDashBtn) {
+    touchDashBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      audio.unlock();
+      if (state.started && !state.paused && !state.gameOver && !state.transitioning && !state.buildOpen && !state.draftOpen && !state.shopOpen) {
+        triggerDash();
+      }
+    }, { passive: false });
+    touchDashBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (state.started && !state.paused && !state.gameOver && !state.transitioning && !state.buildOpen && !state.draftOpen && !state.shopOpen) {
+        triggerDash();
+      }
+    });
+  }
+  if (touchPauseBtn) {
+    touchPauseBtn.addEventListener("click", () => {
+      if (state.started && !state.gameOver) {
+        resetTouchInputs();
+        setPaused(!state.paused);
+      }
+    });
+  }
 
   function update(dt) {
     state.time += dt;
@@ -1192,6 +1339,12 @@
       return;
     }
     if (state.hitStop > 0) { state.hitStop = Math.max(0, state.hitStop - dt); return; }
+    if (state.particles.length > 180) state.particles.splice(0, state.particles.length - 180);
+    if (state.bullets.length > 180) state.bullets.splice(0, state.bullets.length - 180);
+    if (state.enemyBullets.length > 220) state.enemyBullets.splice(0, state.enemyBullets.length - 220);
+    if (state.ripples.length > 18) state.ripples.splice(0, state.ripples.length - 18);
+    if (state.afterimages.length > 12) state.afterimages.splice(0, state.afterimages.length - 12);
+    if (state.lightningArcs.length > 18) state.lightningArcs.splice(0, state.lightningArcs.length - 18);
 
     if (state.freezeTime > 0) state.freezeTime = Math.max(0, state.freezeTime - dt);
     if (state.chronoDashBuff > 0) state.chronoDashBuff = Math.max(0, state.chronoDashBuff - dt);
@@ -1225,11 +1378,20 @@
     if (p.invulnTime > 0) p.invulnTime = Math.max(0, p.invulnTime - dt);
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 42);
     dashBarFill.style.width = `${p.dashCooldown <= 0 ? 100 : Math.max(0, (1 - p.dashCooldown / p.dashCooldownMax) * 100)}%`;
+    if (touchDashBtn) touchDashBtn.classList.toggle("on-cooldown", p.dashCooldown > 0);
 
-    const wmx = state.mouseScreen.x - renderer.width * 0.5 + state.camera.x;
-    const wmy = state.mouseScreen.y - renderer.height * 0.5 + state.camera.y;
-    p.angle = Math.atan2(wmy - p.y, wmx - p.x);
-    if (state.mouseDown && p.fireTimer <= 0) fireBullet();
+    const viewScale = renderer.viewScale || 1;
+    if (state.touchAim.active && state.touchAim.mag > 0.14) {
+      p.angle = Math.atan2(state.touchAim.dy, state.touchAim.dx);
+      if (p.fireTimer <= 0) fireBullet();
+    } else if (!state.isTouch) {
+      const wmx = (state.mouseScreen.x - renderer.width * 0.5) / viewScale + state.camera.x;
+      const wmy = (state.mouseScreen.y - renderer.height * 0.5) / viewScale + state.camera.y;
+      p.angle = Math.atan2(wmy - p.y, wmx - p.x);
+      if (state.mouseDown && p.fireTimer <= 0) fireBullet();
+    } else if (isMoving && !state.touchAim.active) {
+      p.angle = Math.atan2(my, mx);
+    }
 
     const moveSpeed = p.speed * m.moveSpeedMult;
     const dashSpeed = p.dashSpeed * m.dashSpeedMult;

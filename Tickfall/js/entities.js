@@ -146,13 +146,13 @@
       ? 1 + Math.max(0, floorScale - 10) * 0.16
       : isSubBoss
         ? 1 + Math.max(0, floorScale - 14) * 0.15
-        : 1 + Math.max(0, floorScale - 1) * 0.22 + lateBonus;
+        : 1.18 + Math.max(0, floorScale - 1) * 0.22 + lateBonus;
     const spdMult = isBoss
       ? 1 + Math.min(0.55, Math.max(0, floorScale - 10) * 0.025)
       : isSubBoss
         ? 1 + Math.min(0.5, Math.max(0, floorScale - 14) * 0.024)
         : 1 + Math.min(0.85, Math.max(0, floorScale - 1) * 0.045);
-    const penBonus = Math.min(5.0, Math.max(0, floorScale - 10) * 0.15);
+    const penBonus = 1.0 + Math.min(5.0, Math.max(0, floorScale - 10) * 0.15);
     const maxHp = Math.round(def.hp * hpMult);
     const baseCd = def.fireCooldown || 2.0;
     const cdMult = Math.max(0.58, 1 - Math.max(0, floorScale - 8) * 0.018);
