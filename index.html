@@ -1554,6 +1554,139 @@
       vertical-align: middle;
     }
 
+    /* Loading / Splash Screen */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(640px 420px at 50% 42%, rgba(0, 229, 207, 0.14), transparent 68%),
+        radial-gradient(480px 360px at 50% 58%, rgba(255, 46, 99, 0.08), transparent 70%),
+        #050608;
+      transition: opacity 0.55s ease, transform 0.55s ease, visibility 0.55s ease;
+    }
+
+    .splash-screen.is-leaving {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-screen.hidden {
+      display: none;
+    }
+
+    .splash-logo-wrap {
+      width: 96px;
+      height: 96px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(0, 229, 207, 0.65);
+      box-shadow: 0 0 36px -6px rgba(0, 229, 207, 0.45), 0 18px 40px rgba(0, 0, 0, 0.75);
+      margin-bottom: 18px;
+      animation: splashFloat 3.4s ease-in-out infinite;
+    }
+
+    .splash-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .splash-title {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 0 26px rgba(0, 229, 207, 0.35);
+      text-align: center;
+    }
+
+    .splash-sub {
+      margin: 6px 0 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .splash-bar-track {
+      width: min(320px, 80vw);
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .splash-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #00e5cf, #ffc83d, #ff2e63);
+      box-shadow: 0 0 12px rgba(0, 229, 207, 0.7);
+      transition: width 0.22s ease;
+    }
+
+    .splash-status {
+      font-size: 11.5px;
+      color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      min-height: 18px;
+      margin-bottom: 20px;
+    }
+
+    .splash-enter {
+      height: 44px;
+      padding: 0 28px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 229, 207, 0.75);
+      background: rgba(0, 229, 207, 0.14);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px -8px rgba(0, 229, 207, 0.65);
+      transition: opacity 0.25s ease, transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .splash-enter:hover {
+      background: var(--neon-main);
+      color: #050608;
+      box-shadow: 0 0 32px -4px rgba(0, 229, 207, 0.85);
+      transform: translateY(-1px);
+    }
+
+    .splash-enter:disabled {
+      opacity: 0.45;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .splash-hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
     @media (max-width: 780px) {
       .bar-center, .bar-label, .brand-sub, .library-note { display: none; }
       #hub-view { padding: 14px 16px 24px; }
@@ -1565,6 +1698,21 @@
 <body>
   <div class="bg-wash" aria-hidden="true"></div>
   <div class="bg-noise" aria-hidden="true"></div>
+
+  <!-- LOADING / SPLASH SCREEN -->
+  <div id="splash-screen" class="splash-screen" role="dialog" aria-label="Loading Zyeto's Arcade">
+    <div class="splash-logo-wrap">
+      <img src="./hub-assets/zyeto-logo.jpg" alt="Zyeto's Arcade logo" />
+    </div>
+    <h1 class="splash-title">Zyeto's Arcade</h1>
+    <div id="splash-sub" class="splash-sub">Booting arcade lounge&hellip;</div>
+    <div class="splash-bar-track" aria-hidden="true">
+      <div id="splash-bar-fill" class="splash-bar-fill"></div>
+    </div>
+    <div id="splash-status" class="splash-status">Warming up cabinets&hellip;</div>
+    <button id="splash-enter" class="splash-enter" type="button" disabled>Loading&hellip;</button>
+    <div class="splash-hint">Starts lobby music &amp; sound effects &middot; Toggle anytime in the top bar</div>
+  </div>
 
   <!-- HUB VIEW -->
   <main id="hub-view">
@@ -1586,6 +1734,9 @@
             <span class="dot"></span>
             <span id="server-pill-text">Server Online</span>
           </div>
+          <button id="btn-toggle-bgm" class="btn-ghost" type="button" title="Toggle hotel lounge music">
+            <span id="bgm-label">BGM</span>
+          </button>
           <button id="btn-toggle-sfx" class="btn-ghost" type="button" title="Toggle UI sound effects">
             <span id="sfx-label">SFX</span>
           </button>
@@ -2804,6 +2955,230 @@
       else SFX.success();
     };
 
+    // Zero-dependency Hotel Waiting / Lobby Lounge Music (Web Audio API Rhodes-style chord loop)
+    const BGM = (() => {
+      let ctx = null;
+      let master = null;
+      let timer = null;
+      let playing = false;
+      let chordStep = 0;
+      let beat = 0;
+      let enabled = localStorage.getItem("zyeto_hub_bgm") !== "off";
+
+      // Warm hotel bossa-jazz progression: Fmaj9 -> Em7 -> Dm9 -> Cmaj9
+      const CHORDS = [
+        { bass: 87.31, notes: [174.61, 220.0, 261.63, 329.63, 392.0] },
+        { bass: 82.41, notes: [164.81, 196.0, 246.94, 293.66, 392.0] },
+        { bass: 73.42, notes: [146.83, 174.61, 220.0, 261.63, 329.63] },
+        { bass: 65.41, notes: [130.81, 164.81, 196.0, 246.94, 293.66] }
+      ];
+      // Subtle lobby melody notes timed to each chord
+      const MELODY = [
+        [329.63, 392.0, 440.0, 392.0],
+        [392.0, 329.63, 293.66, 246.94],
+        [329.63, 349.23, 329.63, 261.63],
+        [293.66, 261.63, 246.94, 261.63]
+      ];
+      const BEAT_MS = 680; // ~88 BPM calm lounge feel
+
+      function ensureAudio() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+          master = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 1450;
+          filter.Q.value = 0.7;
+          master.gain.value = 0.0001;
+          master.connect(filter);
+          filter.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function epNote(freq, dur, vol, delay = 0) {
+        if (!ctx || !master) return;
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const otGain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(freq * 2, t);
+        otGain.gain.setValueAtTime(vol * 0.18, t);
+        otGain.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur * 0.45, 0.45));
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        overtone.connect(otGain);
+        otGain.connect(gain);
+        gain.connect(master);
+        osc.start(t);
+        overtone.start(t);
+        osc.stop(t + dur + 0.05);
+        overtone.stop(t + dur + 0.05);
+      }
+
+      function brushShaker(vol = 0.012) {
+        if (!ctx || !master) return;
+        const len = Math.floor(ctx.sampleRate * 0.045);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 4200;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(master);
+        src.start();
+      }
+
+      function tick() {
+        if (!playing || !enabled || activeGame) return;
+        const chord = CHORDS[chordStep];
+        const mel = MELODY[chordStep];
+        // Soft bossa pulse
+        if (beat === 0) {
+          epNote(chord.bass, 2.5, 0.16);
+          chord.notes.forEach((n, idx) => epNote(n, 2.35, 0.05, idx * 0.035));
+        } else if (beat === 2) {
+          epNote(chord.bass * 1.5, 1.1, 0.075);
+          chord.notes.slice(1, 4).forEach((n, idx) => epNote(n, 0.95, 0.032, idx * 0.025));
+        }
+        // Soft hotel melody bell
+        if (mel[beat]) epNote(mel[beat], 0.95, 0.038, 0.06);
+        // Gentle brushed shaker
+        brushShaker(beat === 1 || beat === 3 ? 0.013 : 0.008);
+
+        beat = (beat + 1) % 4;
+        if (beat === 0) chordStep = (chordStep + 1) % CHORDS.length;
+      }
+
+      return {
+        isEnabled: () => enabled,
+        start() {
+          if (!enabled || playing || activeGame) return;
+          const c = ensureAudio();
+          if (!c) return;
+          playing = true;
+          master.gain.cancelScheduledValues(c.currentTime);
+          master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), c.currentTime);
+          master.gain.exponentialRampToValueAtTime(0.45, c.currentTime + 0.7);
+          tick();
+          timer = setInterval(tick, BEAT_MS);
+        },
+        pause() {
+          if (!playing) return;
+          playing = false;
+          clearInterval(timer);
+          timer = null;
+          if (ctx && master) {
+            master.gain.cancelScheduledValues(ctx.currentTime);
+            master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), ctx.currentTime);
+            master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+          }
+        },
+        toggle() {
+          enabled = !enabled;
+          try { localStorage.setItem("zyeto_hub_bgm", enabled ? "on" : "off"); } catch {}
+          if (enabled && !activeGame) this.start();
+          else this.pause();
+          return enabled;
+        }
+      };
+    })();
+
+    const btnToggleBgm = document.getElementById("btn-toggle-bgm");
+    const bgmLabel = document.getElementById("bgm-label");
+
+    function applyBgmUi() {
+      const on = BGM.isEnabled();
+      btnToggleBgm.style.color = on ? "var(--neon-main)" : "var(--dim)";
+      btnToggleBgm.style.borderColor = on ? "rgba(0, 229, 207, 0.35)" : "var(--line-hi)";
+      bgmLabel.textContent = on ? "BGM" : "BGM off";
+    }
+
+    btnToggleBgm.addEventListener("click", () => {
+      BGM.toggle();
+      applyBgmUi();
+    });
+
+    // Pause lobby music inside games and resume when returning to the Library
+    const _origLaunchGame = launchGame;
+    launchGame = function (id, updateHash = true) {
+      BGM.pause();
+      return _origLaunchGame(id, updateHash);
+    };
+
+    const _origReturnToHub = returnToHub;
+    returnToHub = function (updateHash = true) {
+      _origReturnToHub(updateHash);
+      if (splashDone) BGM.start();
+    };
+
+    // Loading / Splash Screen controller
+    const splashScreen = document.getElementById("splash-screen");
+    const splashBarFill = document.getElementById("splash-bar-fill");
+    const splashStatus = document.getElementById("splash-status");
+    const splashEnter = document.getElementById("splash-enter");
+    let splashDone = false;
+
+    function enterArcade() {
+      if (splashDone) return;
+      splashDone = true;
+      SFX.launch();
+      splashScreen.classList.add("is-leaving");
+      BGM.start();
+      setTimeout(() => splashScreen.classList.add("hidden"), 600);
+    }
+
+    function runSplashSequence() {
+      const steps = [
+        { pct: 28, msg: "Scanning library cabinets…" },
+        { pct: 62, msg: "Syncing local save vault…" },
+        { pct: 88, msg: "Warming up lobby audio…" },
+        { pct: 100, msg: "Lobby ready — welcome back." }
+      ];
+      let i = 0;
+      const stepTimer = setInterval(() => {
+        const s = steps[i++];
+        if (!s) {
+          clearInterval(stepTimer);
+          return;
+        }
+        splashBarFill.style.width = `${s.pct}%`;
+        splashStatus.textContent = s.msg;
+        if (s.pct >= 100) {
+          clearInterval(stepTimer);
+          splashEnter.disabled = false;
+          splashEnter.textContent = "Enter Arcade";
+          splashEnter.focus();
+        }
+      }, 280);
+    }
+
+    splashEnter.addEventListener("click", enterArcade);
+    window.addEventListener("keydown", (e) => {
+      if (splashDone || splashEnter.disabled) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        enterArcade();
+      }
+    });
+
+    applyBgmUi();
     applySfxUi();
     applyScanlines();
     populateGenres();
@@ -2812,7 +3187,13 @@
     checkAvailability();
 
     const initialId = window.location.hash.replace(/^#/, "");
-    if (GAME_MAP[initialId]) launchGame(initialId, false);
+    if (GAME_MAP[initialId]) {
+      splashDone = true;
+      splashScreen.classList.add("hidden");
+      launchGame(initialId, false);
+    } else {
+      runSplashSequence();
+    }
   </script>
 </body>
 </html>
