@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Tickfall" />
   <meta name="theme-color" content="#07090d" />
   <title>Tickfall: The Endless Deadline</title>
-  <link rel="manifest" href="manifest.json?v=14" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14" />
-  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=14" />
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="manifest" href="manifest.json?v=24" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=24" />
+  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=24" />
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body>
   <div id="game-root">
@@ -145,7 +145,7 @@
           <p class="subtitle">The Endless Deadline</p>
           <p class="flavor">
             A clock tower sinking endlessly into the earth.<br />
-            Draft 54 upgrades, bank gears, and face bosses every 10 floors.
+            Draft 74 upgrades, bank gears, and face bosses every 10 floors.
           </p>
         </div>
 
@@ -176,6 +176,7 @@
           <span class="menu-meta">DEEPEST FLOOR: <strong id="menu-deepest" class="gold-val">1</strong></span>
           <span class="menu-meta">GEARS: <strong id="menu-gears" class="gold-val">0</strong></span>
           <span class="menu-meta">BOSSES: <strong id="menu-bosses" class="teal-val">0</strong></span>
+          <span class="menu-meta">VERSION: <strong id="menu-version" class="teal-val">v24</strong></span>
         </div>
       </div>
     </div>
@@ -210,17 +211,38 @@
       </div>
     </div>
 
-    <!-- In-Run Relic Shop (Unlocks after Floor 20, resets on death) -->
+    <!-- In-Run Relic Shop: Clockwork Curio Vault (Always viewable; buys unlock after Floor 20, resets on death) -->
     <div id="shop-overlay" class="overlay hidden">
-      <div class="overlay-card modal-card workshop-card">
-        <p class="eyebrow gold-val">FLOOR 20+ MERCHANT ? RESETS ON DEATH</p>
-        <h2 class="pause-title">Relic Shop</h2>
-        <p class="workshop-sub">Spend gears on instant run supplies and relics. Locks again if you die.</p>
-        <div class="workshop-bank">
-          <span>AVAILABLE GEARS:</span>
-          <strong id="shop-gears" class="gold-val">0</strong>
+      <div class="overlay-card modal-card vault-card">
+        <div class="vault-header">
+          <div class="vault-title-wrap">
+            <div class="vault-emblem" aria-hidden="true">⟐</div>
+            <div>
+              <p class="eyebrow gold-val" style="margin-bottom:2px;">FLOOR 20+ MERCHANT · RESETS ON DEATH</p>
+              <h2 class="vault-title">Relic Vault</h2>
+            </div>
+          </div>
+          <div class="vault-meta-row">
+            <span id="shop-status-pill" class="vault-status-pill locked">LOCKED</span>
+            <div class="workshop-bank vault-bank">
+              <span>GEARS:</span>
+              <strong id="shop-gears" class="gold-val">0</strong>
+            </div>
+          </div>
         </div>
-        <div id="shop-grid" class="workshop-grid"></div>
+        <div id="shop-lock-banner" class="vault-lock-banner hidden">
+          Clear <strong>Floor 20</strong> to unlock purchasing in this run. You can browse inventory anytime.
+        </div>
+        <div class="vault-scroll">
+          <div>
+            <div class="vault-section-title">Supplies &amp; Safeguards</div>
+            <div id="shop-supplies-grid" class="vault-grid"></div>
+          </div>
+          <div>
+            <div class="vault-section-title">Tiered Relics · Restock Cooldowns</div>
+            <div id="shop-relics-grid" class="vault-grid"></div>
+          </div>
+        </div>
         <div class="workshop-actions">
           <button id="shop-close-btn" class="primary-btn" type="button">Back to Run</button>
         </div>
@@ -260,7 +282,7 @@
             <span class="guide-desc">Kills add seconds, hits &amp; hazards remove them.</span>
           </div>
           <div class="guide-item">
-            <span class="guide-key">54 Upgrades</span>
+            <span class="guide-key">74 Upgrades</span>
             <span class="guide-desc">After each floor, pause time and pick 1 of 3 stacking upgrades.</span>
           </div>
           <div class="guide-item">
@@ -347,6 +369,7 @@
         </div>
       </div>
     </div>
+    <div id="version-badge" class="version-badge" aria-label="Game version">v24</div>
   </div>
 
   <div id="fatal-error-banner" style="display:none;position:fixed;inset:18px;z-index:9999;background:rgba(16,8,12,0.96);border:2px solid #ff5b5b;border-radius:12px;padding:18px;color:#ffd0d0;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;overflow:auto;"></div>
@@ -358,12 +381,12 @@
       el.textContent = "Tickfall startup error:\n" + (e.message || e.error) + "\nFile: " + (e.filename || "?") + ":" + (e.lineno || "?") + ":" + (e.colno || "?");
     });
   </script>
-  <script src="js/storage.js?v=14"></script>
-  <script src="js/audio.js?v=14"></script>
-  <script src="js/entities.js?v=14"></script>
-  <script src="js/floors.js?v=14"></script>
-  <script src="js/upgrades.js?v=14"></script>
-  <script src="js/renderer.js?v=14"></script>
-  <script src="js/game.js?v=14"></script>
+  <script src="js/storage.js?v=24"></script>
+  <script src="js/audio.js?v=24"></script>
+  <script src="js/entities.js?v=24"></script>
+  <script src="js/floors.js?v=24"></script>
+  <script src="js/upgrades.js?v=24"></script>
+  <script src="js/renderer.js?v=24"></script>
+  <script src="js/game.js?v=24"></script>
 </body>
 </html>

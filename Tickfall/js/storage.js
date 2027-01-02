@@ -136,6 +136,11 @@
         bufferReady: Boolean(parsed.bufferReady),
         secondWindUsed: Boolean(parsed.secondWindUsed),
         shopUnlocked: Boolean(parsed.shopUnlocked),
+        shopCooldowns: parsed.shopCooldowns && typeof parsed.shopCooldowns === "object" ? parsed.shopCooldowns : {},
+        shopBuys: parsed.shopBuys && typeof parsed.shopBuys === "object" ? parsed.shopBuys : {},
+        lastCursedFloor: typeof parsed.lastCursedFloor === "number" ? parsed.lastCursedFloor : -99,
+        lastRelicFloor: typeof parsed.lastRelicFloor === "number" ? parsed.lastRelicFloor : -99,
+        lastMythicFloor: typeof parsed.lastMythicFloor === "number" ? parsed.lastMythicFloor : -99,
         savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : Date.now()
       };
     } catch (e) {

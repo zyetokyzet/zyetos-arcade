@@ -1,8 +1,8 @@
 (function () {
   window.Tickfall = window.Tickfall || {};
 
-  // 54 unique, stackable clockwork upgrades across 4 tiers:
-  // Common (20), Rare (16), Legendary (10), Cursed (8)
+  // 74 unique, stackable clockwork upgrades across 9 tiers:
+  // Common (11), Uncommon (9), Rare (11), Epic (7), Legendary (10), Cursed (8), Mini (6), Relic (6), Mythic (6)
   const UPGRADES = [
     // ================= COMMON (20) =================
     { id: "brass_barrel", name: "Brass Barrel", tier: "common", icon: "◆", desc: "+20% bolt damage." },
@@ -64,24 +64,93 @@
     { id: "void_escapement", name: "Void Escapement", tier: "cursed", icon: "⚠", desc: "-50% dash CD & 1.0s freeze on dash.", drawback: "-20% bolt damage." },
     { id: "doomsday_dial", name: "Doomsday Dial", tier: "cursed", icon: "⚠", desc: "+95% damage & +2 pierce.", drawback: "Timer drains 25% faster." },
     { id: "shattered_spring", name: "Shattered Spring", tier: "cursed", icon: "⚠", desc: "+32% move speed & +4s clear bonus.", drawback: "Take +35% more time loss when hit." },
-    { id: "abyssal_toll", name: "Abyssal Toll", tier: "cursed", icon: "⚠", desc: "+4.5s gained per kill.", drawback: "Immediately lose 12.0s when taken." }
+    { id: "abyssal_toll", name: "Abyssal Toll", tier: "cursed", icon: "⚠", desc: "+4.5s gained per kill.", drawback: "Immediately lose 12.0s when taken." },
+
+    // ================= MINI (6 — Floors 100+ only) =================
+    { id: "mini_shard", name: "Brass Shard", tier: "mini", icon: "·", desc: "+4% bolt damage." },
+    { id: "mini_oil", name: "Oil Drop", tier: "mini", icon: "·", desc: "+3% fire rate." },
+    { id: "mini_spring", name: "Fine Spring", tier: "mini", icon: "·", desc: "+2.5% move speed." },
+    { id: "mini_tick", name: "Spare Second", tier: "mini", icon: "·", desc: "+0.2s gained per kill." },
+    { id: "mini_edge", name: "Filed Edge", tier: "mini", icon: "·", desc: "+3% critical hit chance." },
+    { id: "mini_bezel", name: "Thin Shim", tier: "mini", icon: "·", desc: "-3% time lost when hit." },
+
+    // ================= UNIQUE COMBAT / RELIC (6) & MYTHIC (6) =================
+    { id: "rear_turret", name: "Rear Guard", tier: "rare", icon: "⇄", desc: "Fire an extra bolt behind you. Scales with +bolts." },
+    { id: "ember_rounds", name: "Ember Rounds", tier: "epic", icon: "♨", desc: "Ignite foes for burn DoT. Scales with +bolts." },
+    { id: "prism_split", name: "Prism Split", tier: "relic", icon: "⑂", desc: "Hits fork into 2 angled shards. Scales with +bolts." },
+    { id: "orbiting_cogs", name: "Orbiting Cogs", tier: "relic", icon: "☸", desc: "Brass blades orbit you & slice foes. Scales with +bolts." },
+    { id: "sunder_gear", name: "Sunder Gear", tier: "relic", icon: "⊕", desc: "Every 5th hit unleashes a brass shockwave ring. Scales with +bolts." },
+    { id: "chronos_snare", name: "Chronos Snare", tier: "relic", icon: "⛓", desc: "Hits can freeze foes & deal shatter dmg. Scales with +bolts." },
+    { id: "aether_capacitor", name: "Aether Capacitor", tier: "relic", icon: "⚡", desc: "Dashing arcs lightning to 4 nearby foes. Scales with +bolts." },
+    { id: "pendulum_ward", name: "Pendulum Ward", tier: "relic", icon: "⛨", desc: "Every 12 kills restores Time Buffer shield & +1.5s." },
+    { id: "chrono_beam", name: "Chrono Beam", tier: "mythic", icon: "═", desc: "Converts shots into a piercing beam. Scales with +bolts." },
+    { id: "temporal_volley", name: "Temporal Volley", tier: "mythic", icon: "⟳", desc: "Every 3rd shot fires an echo volley. Scales with +bolts." },
+    { id: "solar_core", name: "Solar Core", tier: "mythic", icon: "☼", desc: "+40% beam & bolt dmg; burns spread on kill." },
+    { id: "twin_eclipse", name: "Twin Eclipse", tier: "mythic", icon: "◐", desc: "Every 2nd shot sweeps twin crescent arcs. Scales with +bolts." },
+    { id: "astral_cascade", name: "Astral Cascade", tier: "mythic", icon: "✧", desc: "Every 6th hit calls a chrono star burst. Scales with +bolts." },
+    { id: "epoch_breaker", name: "Epoch Breaker", tier: "mythic", icon: "⌛", desc: "+55% crit dmg, crit echo burst & +15% boss dmg." }
   ];
 
   const UPGRADE_MAP = {};
   for (const u of UPGRADES) UPGRADE_MAP[u.id] = u;
 
-  function pickTier(floorNum) {
+  function getCursedTimeCost(timeLeft) {
+    const t = Math.max(0, Number(timeLeft) || 0);
+    // Scales smoothly: ~25s at 1,000s, capped at 90s, minimum 12s
+    return Math.min(90, Math.max(12, Math.round(t * 0.025)));
+  }
+
+  function isCursedEligible(floorNum, lastCursedFloor) {
+    if (floorNum < 3) return false;
+    const last = typeof lastCursedFloor === "number" ? lastCursedFloor : -99;
+    const gap = floorNum >= 70 ? 10 : 5;
+    return floorNum - last >= gap;
+  }
+
+  function isRelicEligible(floorNum, lastRelicFloor) {
+    if (floorNum < 5) return false;
+    const last = typeof lastRelicFloor === "number" ? lastRelicFloor : -99;
+    return floorNum - last >= 10;
+  }
+
+  function isMythicEligible(floorNum, lastMythicFloor) {
+    if (floorNum < 8) return false;
+    const last = typeof lastMythicFloor === "number" ? lastMythicFloor : -99;
+    const gap = floorNum >= 100 ? 15 : 10;
+    return floorNum - last >= gap;
+  }
+
+  function pickTier(floorNum, allowCursed, allowRelic, allowMythic) {
     const r = Math.random();
-    // Much rarer Legendary & Cursed; 6 distinct tiers ramping smoothly with floor depth
-    const cursedChance = floorNum < 3 ? 0 : Math.min(0.065, 0.008 + (floorNum - 3) * 0.0028);
-    const legChance = floorNum < 2 ? 0.005 : Math.min(0.075, 0.008 + floorNum * 0.0028);
-    const epicChance = floorNum < 2 ? 0.02 : Math.min(0.14, 0.025 + floorNum * 0.005);
-    const rareChance = Math.min(0.23, 0.09 + floorNum * 0.006);
-    const uncommonChance = Math.max(0.21, 0.27 - floorNum * 0.002);
+    if (floorNum >= 100) {
+      // Floors 100+: Mini dominates; all other tiers (including Relic & Mythic) are much rarer
+      const miniChance = Math.min(0.66, 0.56 + (floorNum - 100) * 0.002);
+      if (r < miniChance) return "mini";
+      const sub = (r - miniChance) / (1 - miniChance);
+      if (allowCursed && sub < 0.025) return "cursed";
+      if (allowMythic && sub < 0.045) return "mythic";
+      if (sub < 0.08) return "legendary";
+      if (allowRelic && sub < 0.13) return "relic";
+      if (sub < 0.21) return "epic";
+      if (sub < 0.36) return "rare";
+      if (sub < 0.62) return "uncommon";
+      return "common";
+    }
+    const cursedChance = allowCursed ? Math.min(0.055, 0.015 + (floorNum - 3) * 0.0012) : 0;
+    const mythicChance = allowMythic ? Math.min(0.035, 0.006 + (floorNum - 8) * 0.0008) : 0;
+    const legChance = floorNum < 3 ? 0.004 : Math.min(0.06, 0.008 + floorNum * 0.0018);
+    const relicChance = allowRelic ? Math.min(0.068, 0.015 + (floorNum - 5) * 0.0018) : 0;
+    const epicChance = floorNum < 2 ? 0.02 : Math.min(0.12, 0.025 + floorNum * 0.0038);
+    const rareChance = Math.min(0.24, 0.1 + floorNum * 0.005);
+    const uncommonChance = Math.max(0.22, 0.28 - floorNum * 0.0015);
     let acc = cursedChance;
     if (r < acc) return "cursed";
+    acc += mythicChance;
+    if (r < acc) return "mythic";
     acc += legChance;
     if (r < acc) return "legendary";
+    acc += relicChance;
+    if (r < acc) return "relic";
     acc += epicChance;
     if (r < acc) return "epic";
     acc += rareChance;
@@ -91,22 +160,176 @@
     return "common";
   }
 
-  function rollUpgradeChoices(floorNum, ownedCounts) {
+  function getFloorCaps(floorNum) {
+    const f = Math.max(1, floorNum || 1);
+    if (f <= 20) {
+      return {
+        maxExtraBolts: 2, // 3 total bolts
+        maxPierce: 2,
+        maxBounces: 2,
+        maxBulletSizeMult: 1.6,
+        maxBlastStacks: 1,
+        maxDashCdStacks: 2,
+        maxFreezeStacks: 1,
+        maxFreezeTime: 1.5
+      };
+    }
+    if (f <= 30) {
+      return {
+        maxExtraBolts: 4, // 5 total bolts
+        maxPierce: 3,
+        maxBounces: 3,
+        maxBulletSizeMult: 1.9,
+        maxBlastStacks: 2,
+        maxDashCdStacks: 3,
+        maxFreezeStacks: 2,
+        maxFreezeTime: 2.0
+      };
+    }
+    if (f <= 40) {
+      return {
+        maxExtraBolts: 7, // 8 total bolts
+        maxPierce: 4,
+        maxBounces: 4,
+        maxBulletSizeMult: 2.1,
+        maxBlastStacks: 3,
+        maxDashCdStacks: 4,
+        maxFreezeStacks: 2,
+        maxFreezeTime: 2.5
+      };
+    }
+    if (f <= 50) {
+      return {
+        maxExtraBolts: 9, // 10 total bolts
+        maxPierce: 5,
+        maxBounces: 5,
+        maxBulletSizeMult: 2.3,
+        maxBlastStacks: 3,
+        maxDashCdStacks: 4,
+        maxFreezeStacks: 2,
+        maxFreezeTime: 2.5
+      };
+    }
+    return {
+      maxExtraBolts: 11, // 12 total bolts (full 360° ring — permanent cap)
+      maxPierce: 6,
+      maxBounces: 6,
+      maxBulletSizeMult: 2.4,
+      maxBlastStacks: 4,
+      maxDashCdStacks: 5,
+      maxFreezeStacks: 2,
+      maxFreezeTime: 3.0
+    };
+  }
+
+  function canOfferUpgrade(u, floorNum, owned) {
+    const c = (id) => (owned && owned[id]) || 0;
+    const caps = getFloorCaps(floorNum);
+    if (u.tier === "mini" && (floorNum || 1) < 100) return false;
+    if (u.id === "second_wind" && c("second_wind") >= 1) return false;
+
+    const curExtraBolts = c("twin_clockhands") + c("hourglass_fan") * 2 + c("cursed_pendulum") * 2;
+    if ((u.id === "twin_clockhands" || u.id === "hourglass_fan" || u.id === "cursed_pendulum") && curExtraBolts >= caps.maxExtraBolts) {
+      return false;
+    }
+
+    const curPierce = c("piercing_needle") + c("doomsday_dial") * 2;
+    if ((u.id === "piercing_needle" || u.id === "doomsday_dial") && curPierce >= caps.maxPierce) {
+      return false;
+    }
+
+    const curBounces = c("ricochet_gears") + c("infinity_ricochet") * 3;
+    if ((u.id === "ricochet_gears" || u.id === "infinity_ricochet") && curBounces >= caps.maxBounces) {
+      return false;
+    }
+
+    const curBulletSize = 1 + c("heavy_bolts") * 0.28 + c("giant_pendulum") * 0.38;
+    if ((u.id === "heavy_bolts" || u.id === "giant_pendulum") && curBulletSize >= caps.maxBulletSizeMult) {
+      return false;
+    }
+
+    if (u.id === "explosive_cogs" && c("explosive_cogs") >= caps.maxBlastStacks) return false;
+    if (u.id === "reapers_chime" && c("reapers_chime") >= caps.maxBlastStacks) return false;
+
+    const curDashCdStacks = c("quick_escapement") + c("zero_point_dash") + c("void_escapement");
+    if ((u.id === "quick_escapement" || u.id === "zero_point_dash" || u.id === "void_escapement") && curDashCdStacks >= caps.maxDashCdStacks) {
+      return false;
+    }
+
+    const curFreezeStacks = c("chrono_freeze") + c("void_escapement");
+    if ((u.id === "chrono_freeze" || u.id === "void_escapement") && curFreezeStacks >= caps.maxFreezeStacks) {
+      return false;
+    }
+
+    if (u.id === "greeds_cog" && c("greeds_cog") >= 4) return false;
+    if (u.id === "orbiting_cogs" && c("orbiting_cogs") >= 4) return false;
+    if (u.id === "chrono_beam" && c("chrono_beam") >= 2) return false;
+    if (u.id === "rear_turret" && c("rear_turret") >= 2) return false;
+    if (u.id === "prism_split" && c("prism_split") >= 2) return false;
+    if (u.id === "sunder_gear" && c("sunder_gear") >= 2) return false;
+    if (u.id === "chronos_snare" && c("chronos_snare") >= 2) return false;
+    if (u.id === "aether_capacitor" && c("aether_capacitor") >= 2) return false;
+    if (u.id === "pendulum_ward" && c("pendulum_ward") >= 2) return false;
+    if (u.id === "solar_core" && c("solar_core") >= 2) return false;
+    if (u.id === "twin_eclipse" && c("twin_eclipse") >= 2) return false;
+    if (u.id === "astral_cascade" && c("astral_cascade") >= 2) return false;
+    if (u.id === "epoch_breaker" && c("epoch_breaker") >= 1) return false;
+
+    return true;
+  }
+
+  function pickFromTiers(tiers, floorNum, ownedCounts, usedIds) {
+    const pool = UPGRADES.filter((u) => tiers.includes(u.tier) && !usedIds.has(u.id) && canOfferUpgrade(u, floorNum, ownedCounts));
+    if (pool.length === 0) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function rollUpgradeChoices(floorNum, ownedCounts, lastCursedFloor, lastRelicFloor, lastMythicFloor) {
     const picked = [];
     const usedIds = new Set();
+    const allowCursed = isCursedEligible(floorNum, lastCursedFloor);
+    const allowRelic = isRelicEligible(floorNum, lastRelicFloor);
+    const allowMythic = isMythicEligible(floorNum, lastMythicFloor);
+    let cursedPicked = false;
+    let relicPicked = false;
+    let mythicPicked = false;
+
+    // Guaranteed slot algorithm:
+    // - Floors 1-99: 1-2 slots guaranteed from Common / Uncommon / Rare
+    // - Floors 100+: 1-2 slots guaranteed from Mini instead
+    const guaranteedCount = Math.random() < 0.5 ? 1 : 2;
+    const guaranteedTiers = floorNum >= 100 ? ["mini"] : ["common", "uncommon", "rare"];
+    for (let i = 0; i < guaranteedCount; i++) {
+      const choice = pickFromTiers(guaranteedTiers, floorNum, ownedCounts, usedIds);
+      if (choice) {
+        usedIds.add(choice.id);
+        picked.push(choice);
+      }
+    }
+
+    const isTierBlocked = (t) =>
+      (t === "cursed" && (!allowCursed || cursedPicked)) ||
+      (t === "relic" && (!allowRelic || relicPicked)) ||
+      (t === "mythic" && (!allowMythic || mythicPicked));
 
     let attempts = 0;
     while (picked.length < 3 && attempts < 100) {
       attempts++;
-      const tier = pickTier(floorNum);
-      let pool = UPGRADES.filter((u) => u.tier === tier && !usedIds.has(u.id));
-      // Don't re-offer Second Wind if already active
-      pool = pool.filter((u) => !(u.id === "second_wind" && (ownedCounts[u.id] || 0) >= 1));
+      let tier = pickTier(floorNum, allowCursed && !cursedPicked, allowRelic && !relicPicked, allowMythic && !mythicPicked);
+      if (isTierBlocked(tier)) tier = "rare";
+      let pool = UPGRADES.filter((u) => u.tier === tier && !usedIds.has(u.id) && canOfferUpgrade(u, floorNum, ownedCounts));
       if (pool.length === 0) {
-        pool = UPGRADES.filter((u) => !usedIds.has(u.id) && !(u.id === "second_wind" && (ownedCounts[u.id] || 0) >= 1));
+        pool = UPGRADES.filter((u) =>
+          !usedIds.has(u.id) &&
+          canOfferUpgrade(u, floorNum, ownedCounts) &&
+          !isTierBlocked(u.tier)
+        );
       }
       if (pool.length === 0) break;
       const choice = pool[Math.floor(Math.random() * pool.length)];
+      if (choice.tier === "cursed") cursedPicked = true;
+      if (choice.tier === "relic") relicPicked = true;
+      if (choice.tier === "mythic") mythicPicked = true;
       usedIds.add(choice.id);
       picked.push(choice);
     }
@@ -126,7 +349,9 @@
         c("overclocked_core") * 0.35 +
         c("glass_hourglass") * 0.75 +
         c("doomsday_dial") * 0.95 -
-        c("void_escapement") * 0.2,
+        c("void_escapement") * 0.2 +
+        c("solar_core") * 0.4 +
+        c("mini_shard") * 0.04,
       fireRateMult:
         1 +
         c("oiled_mainspring") * 0.14 +
@@ -134,71 +359,98 @@
         c("twin_ticks") * 0.06 +
         c("rapid_metronome") * 0.28 +
         c("overclocked_core") * 0.45 +
-        c("bloody_mainspring") * 0.6,
+        c("bloody_mainspring") * 0.6 +
+        c("mini_oil") * 0.03,
       moveSpeedMult:
         Math.max(
           0.55,
           1 +
             c("feather_greaves") * 0.11 +
             c("shattered_spring") * 0.32 -
-            c("cursed_pendulum") * 0.18
+            c("cursed_pendulum") * 0.18 +
+            c("mini_spring") * 0.025
         ),
       dashCdMult:
-        Math.pow(0.86, c("quick_escapement")) *
-        Math.pow(0.55, c("zero_point_dash")) *
-        Math.pow(0.5, c("void_escapement")),
+        Math.max(
+          0.42,
+          Math.pow(0.86, c("quick_escapement")) *
+            Math.pow(0.55, c("zero_point_dash")) *
+            Math.pow(0.5, c("void_escapement"))
+        ),
       dashSpeedMult: 1 + c("spring_coil") * 0.15,
       bulletSpeedMult: 1 + c("long_pendulum") * 0.16 + c("rapid_metronome") * 0.12,
-      bulletSizeMult: 1 + c("heavy_bolts") * 0.28 + c("giant_pendulum") * 0.38,
-      extraBolts: c("twin_clockhands") + c("hourglass_fan") * 2 + c("cursed_pendulum") * 2,
-      pierce: c("piercing_needle") + c("doomsday_dial") * 2,
-      bounces: c("ricochet_gears") + c("infinity_ricochet") * 3,
-      bounceDmgBonus: c("infinity_ricochet") * 0.25,
+      bulletSizeMult: Math.min(2.4, 1 + c("heavy_bolts") * 0.28 + c("giant_pendulum") * 0.38),
+      extraBolts: Math.min(11, c("twin_clockhands") + c("hourglass_fan") * 2 + c("cursed_pendulum") * 2),
+      pierce: Math.min(6, c("piercing_needle") + c("doomsday_dial") * 2),
+      bounces: Math.min(6, c("ricochet_gears") + c("infinity_ricochet") * 3),
+      bounceDmgBonus: Math.min(0.75, c("infinity_ricochet") * 0.25),
       homing: c("seeking_hand"),
-      critChance: Math.min(0.95, c("clockmakers_edge") * 0.12 + c("greeds_cog") * 0.35),
-      critMult: 2.0 + c("copper_capacitor") * 0.25,
+      critChance: Math.min(0.95, c("clockmakers_edge") * 0.12 + c("greeds_cog") * 0.35 + c("mini_edge") * 0.03),
+      critMult: 2.0 + c("copper_capacitor") * 0.25 + c("epoch_breaker") * 0.55,
       killTimeBonus:
         c("borrowed_seconds") * 0.8 +
         c("reapers_chime") * 2.0 +
-        c("abyssal_toll") * 4.5 -
-        c("bloody_mainspring") * 1.0,
+        c("abyssal_toll") * 4.5 +
+        c("mini_tick") * 0.2,
+      killTimeMult: Math.max(0.35, Math.pow(0.85, c("bloody_mainspring"))),
       bruteTimeBonus: c("tick_siphon") * 1.8,
       clearTimeBonus: c("extra_wound") * 2.0 + c("pocket_sundial") * 3.0 + c("shattered_spring") * 4.0,
       takenMult:
         Math.max(
           0.35,
           Math.pow(0.88, c("reinforced_bezel")) *
+            Math.pow(0.97, c("mini_bezel")) *
             (1 + c("glass_hourglass") * 0.45 + c("shattered_spring") * 0.35)
         ),
-      drainRate: 1 + c("doomsday_dial") * 0.25,
+      drainRate: Math.pow(1.25, c("doomsday_dial")),
       enemySpeedMult: 1 + c("greeds_cog") * 0.22,
       invulnBonus: c("brass_plating") * 0.28,
       magnetRadius: 130 + c("gear_magnet") * 60 + c("golden_magnet") * 90,
       extraGearChance: c("spare_cogs") * 0.4,
       guaranteedExtraGears: c("golden_magnet"),
-      gearMult: Math.pow(2, c("greeds_cog")),
+      gearMult: 1 + Math.min(2.0, c("greeds_cog") * 0.5),
       kineticDash: c("kinetic_winding") * 0.2,
       streakBonus: c("streak_pendulum") * 2.5,
       frostDash: c("frost_escapement"),
       aftershockDash: c("aftershock_spring"),
       vampiricChime: c("vampiric_chime"),
       chainLightning: c("chain_lightning"),
-      explosiveCogs: c("explosive_cogs"),
+      explosiveCogs: Math.min(4, c("explosive_cogs")),
       chronoDash: c("chrono_dash"),
       timeBuffer: c("time_buffer"),
       momentumEngine: c("momentum_engine"),
-      freezeOnDash: c("chrono_freeze") * 1.5 + c("void_escapement") * 1.0,
-      reapersShock: c("reapers_chime"),
+      freezeOnDash: Math.min(3.0, c("chrono_freeze") * 1.5 + c("void_escapement") * 1.0),
+      reapersShock: Math.min(4, c("reapers_chime")),
       zeroPointMine: c("zero_point_dash"),
       gildedTempest: c("gilded_tempest"),
       secondWind: c("second_wind"),
       eternalHand: c("eternal_hand"),
-      masterClockwork: c("master_clockwork")
+      masterClockwork: c("master_clockwork"),
+      rearTurret: Math.min(2, c("rear_turret")),
+      emberRounds: c("ember_rounds"),
+      prismSplit: Math.min(2, c("prism_split")),
+      orbitingCogs: Math.min(4, c("orbiting_cogs")),
+      sunderGear: Math.min(2, c("sunder_gear")),
+      chronosSnare: Math.min(2, c("chronos_snare")),
+      aetherCapacitor: Math.min(2, c("aether_capacitor")),
+      pendulumWard: Math.min(2, c("pendulum_ward")),
+      chronoBeam: Math.min(2, c("chrono_beam")),
+      temporalVolley: c("temporal_volley"),
+      solarCore: Math.min(2, c("solar_core")),
+      twinEclipse: Math.min(2, c("twin_eclipse")),
+      astralCascade: Math.min(2, c("astral_cascade")),
+      epochBreaker: Math.min(1, c("epoch_breaker"))
     };
   }
 
   window.Tickfall.UPGRADES = UPGRADES;
   window.Tickfall.UPGRADE_MAP = UPGRADE_MAP;
+  window.Tickfall.getFloorCaps = getFloorCaps;
+  window.Tickfall.canOfferUpgrade = canOfferUpgrade;
+  window.Tickfall.getCursedTimeCost = getCursedTimeCost;
+  window.Tickfall.isCursedEligible = isCursedEligible;
+  window.Tickfall.isRelicEligible = isRelicEligible;
+  window.Tickfall.isMythicEligible = isMythicEligible;
   window.Tickfall.rollUpgradeChoices = rollUpgradeChoices;
   window.Tickfall.computeMods = computeMods;
 })();

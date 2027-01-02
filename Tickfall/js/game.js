@@ -14,6 +14,8 @@
     createEnemy,
     generateFloor,
     UPGRADE_MAP,
+    canOfferUpgrade,
+    getCursedTimeCost,
     rollUpgradeChoices,
     computeMods
   } = window.Tickfall;
@@ -44,7 +46,10 @@
   const upgradeCards = document.getElementById("upgrade-cards");
   const shopOverlay = document.getElementById("shop-overlay");
   const shopGears = document.getElementById("shop-gears");
-  const shopGrid = document.getElementById("shop-grid");
+  const shopSuppliesGrid = document.getElementById("shop-supplies-grid");
+  const shopRelicsGrid = document.getElementById("shop-relics-grid");
+  const shopStatusPill = document.getElementById("shop-status-pill");
+  const shopLockBanner = document.getElementById("shop-lock-banner");
   const shopBtn = document.getElementById("shop-btn");
   const draftShopBtn = document.getElementById("draft-shop-btn");
   const shopCloseBtn = document.getElementById("shop-close-btn");
@@ -166,7 +171,8 @@
     time: 0, timeLeft: 60.0 + metaMods.startTimeBonus, elapsed: 0, tickAccum: 0,
     floor: 1, deepestFloor: save.deepestFloor, kills: 0, gearsCollected: 0,
     started: false, paused: false, gameOver: false, transitioning: false, modalOpen: false,
-    draftOpen: false, buildOpen: false, shopOpen: false, shopUnlocked: false, workshopOpen: false, draftChoices: [],
+    draftOpen: false, buildOpen: false, shopOpen: false, shopUnlocked: false, shopCooldowns: {}, shopBuys: {}, lastCursedFloor: -99, lastRelicFloor: -99, lastMythicFloor: -99, workshopOpen: false, draftChoices: [],
+    activeBeam: null, orbitAngle: 0, lastAimAngle: -Math.PI * 0.5,
     draftLockTime: 0, gameOverLockTime: 0,
     ownedUpgrades: {}, mods: combineMods({}),
     freezeTime: 0, chronoDashBuff: 0, shotCount: 0,
@@ -212,6 +218,11 @@
       bufferReady: Boolean(state.bufferReady),
       secondWindUsed: Boolean(state.secondWindUsed),
       shopUnlocked: Boolean(state.shopUnlocked),
+      shopCooldowns: { ...state.shopCooldowns },
+      shopBuys: { ...state.shopBuys },
+      lastCursedFloor: typeof state.lastCursedFloor === "number" ? state.lastCursedFloor : -99,
+      lastRelicFloor: typeof state.lastRelicFloor === "number" ? state.lastRelicFloor : -99,
+      lastMythicFloor: typeof state.lastMythicFloor === "number" ? state.lastMythicFloor : -99,
       savedAt: Date.now()
     });
   }
@@ -293,48 +304,112 @@
   }
 
   const SHOP_ITEMS = [
-    { id: "chrono_vial", name: "Chrono Vial", icon: "?", cost: 20, desc: "Add +18.0 seconds immediately." },
-    { id: "buffer_shield", name: "Buffer Shield", icon: "?", cost: 35, desc: "Activate a Time Buffer hit shield." },
-    { id: "second_wind", name: "Second Wind", icon: "?", cost: 65, desc: "Refill an emergency Second Wind revive." },
-    { id: "mystery_rare", name: "Rare Cog", icon: "?", cost: 45, desc: "Gain 1 random Rare upgrade stack." },
-    { id: "mystery_epic", name: "Epic Core", icon: "?", cost: 60, desc: "Gain 1 random Epic upgrade stack." },
-    { id: "grand_relic", name: "Grand Relic", icon: "?", cost: 85, desc: "Gain 1 random Legendary upgrade stack." },
-    { id: "cursed_bargain", name: "Cursed Bargain", icon: "?", cost: 55, desc: "Gain 1 random Cursed relic + 10.0s." }
+    { id: "chrono_vial", group: "supply", tier: "common", tag: "Supply", name: "Chrono Vial", icon: "⧗", cost: 35, cooldown: 1, desc: "Add +18.0 seconds immediately." },
+    { id: "buffer_shield", group: "supply", tier: "rare", tag: "Safeguard", name: "Buffer Shield", icon: "⛊", cost: 55, cooldown: 0, desc: "Activate a Time Buffer hit shield." },
+    { id: "second_wind", group: "supply", tier: "legendary", tag: "Revive", name: "Second Wind", icon: "↺", cost: 120, cooldown: 0, desc: "Refill an emergency Second Wind revive." },
+    { id: "mystery_rare", group: "relic", tier: "rare", tag: "Rare · 1F CD", name: "Rare Cog", icon: "◆", cost: 75, cooldown: 1, desc: "Gain 1 random capped Rare upgrade." },
+    { id: "mystery_epic", group: "relic", tier: "epic", tag: "Epic · 1F CD", name: "Epic Core", icon: "◈", cost: 120, cooldown: 1, desc: "Gain 1 random capped Epic upgrade." },
+    { id: "grand_relic", group: "relic", tier: "legendary", tag: "Legendary · 4F CD", name: "Grand Relic", icon: "✦", cost: 220, cooldown: 4, desc: "Gain 1 random Legendary upgrade." },
+    { id: "cursed_bargain", group: "relic", tier: "cursed", tag: "Cursed · 7F CD", name: "Cursed Bargain", icon: "⚠", cost: 180, cooldown: 7, desc: "Gain 1 random Cursed relic + 10.0s." }
   ];
 
+  function getShopPrice(item) {
+    const buys = (state.shopBuys && state.shopBuys[item.id]) || 0;
+    return Math.round((item.cost * (1 + buys * 0.25)) / 5) * 5;
+  }
+
+  function decrementShopCooldowns() {
+    for (const id of Object.keys(state.shopCooldowns || {})) {
+      if (state.shopCooldowns[id] > 0) {
+        state.shopCooldowns[id] = Math.max(0, state.shopCooldowns[id] - 1);
+      }
+    }
+  }
+
+  function getDashCooldownMax(mods) {
+    const m = mods || state.mods;
+    const minCd = m.freezeOnDash > 0 ? Math.max(m.freezeOnDash + 0.65, 1.8) : 0.42;
+    return Math.max(minCd, 0.85 * m.dashCdMult);
+  }
+
   function grantRandomUpgrade(tier) {
-    const pool = window.Tickfall.UPGRADES.filter((u) => u.tier === tier);
+    let pool = window.Tickfall.UPGRADES.filter((u) => u.tier === tier && canOfferUpgrade(u, state.floor, state.ownedUpgrades));
+    if (pool.length === 0) {
+      pool = window.Tickfall.UPGRADES.filter((u) => canOfferUpgrade(u, state.floor, state.ownedUpgrades));
+    }
     if (pool.length === 0) return null;
     const upg = pool[Math.floor(Math.random() * pool.length)];
     state.ownedUpgrades[upg.id] = (state.ownedUpgrades[upg.id] || 0) + 1;
     state.mods = combineMods(state.ownedUpgrades);
-    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+    state.player.dashCooldownMax = getDashCooldownMax(state.mods);
     return upg;
   }
 
   function renderShop() {
     shopGears.textContent = String(save.gears);
-    shopGrid.innerHTML = "";
+    const unlocked = Boolean(state.shopUnlocked);
+    if (shopStatusPill) {
+      shopStatusPill.textContent = unlocked ? "VAULT OPEN" : `LOCKED · F${Math.max(1, 21 - state.floor)} LEFT`;
+      shopStatusPill.classList.toggle("locked", !unlocked);
+    }
+    if (shopLockBanner) {
+      shopLockBanner.classList.toggle("hidden", unlocked);
+      if (!unlocked) {
+        const left = Math.max(1, 20 - state.floor + 1);
+        shopLockBanner.innerHTML = `Clear <strong>Floor 20</strong> (${left} floor${left === 1 ? "" : "s"} left) to unlock purchasing in this run. You can browse inventory anytime.`;
+      }
+    }
+    if (shopSuppliesGrid) shopSuppliesGrid.innerHTML = "";
+    if (shopRelicsGrid) shopRelicsGrid.innerHTML = "";
+
     for (const item of SHOP_ITEMS) {
-      const canAfford = save.gears >= item.cost;
-      const card = document.createElement("div");
-      card.className = "workshop-item";
+      const price = getShopPrice(item);
+      const buys = (state.shopBuys && state.shopBuys[item.id]) || 0;
+      const cdLeft = (state.shopCooldowns && state.shopCooldowns[item.id]) || 0;
+      const canAfford = save.gears >= price;
       const alreadyShielded = item.id === "buffer_shield" && state.bufferReady;
       const alreadyWind = item.id === "second_wind" && !state.secondWindUsed && state.mods.secondWind > 0;
-      const blocked = alreadyShielded || alreadyWind;
+      const activeBlocked = alreadyShielded || alreadyWind;
+      const onCooldown = cdLeft > 0;
+      const disabled = !unlocked || !canAfford || activeBlocked || onCooldown;
+
+      const card = document.createElement("div");
+      card.className = `vault-item tier-${item.tier}${(!unlocked || activeBlocked || onCooldown) ? " is-disabled" : ""}`;
+
+      let statusClass = "ready";
+      let statusLabel = "AVAILABLE";
+      if (!unlocked) { statusClass = "locked"; statusLabel = "LOCKED · F20"; }
+      else if (activeBlocked) { statusClass = "ready"; statusLabel = "ACTIVE"; }
+      else if (onCooldown) { statusClass = "wait"; statusLabel = `Restocks in ${cdLeft}F`; }
+
       card.innerHTML =
-        `<div class="workshop-item-top"><span class="workshop-icon">${item.icon}</span><div><div class="workshop-title">${item.name}</div></div></div>` +
-        `<div class="workshop-desc">${item.desc}</div>`;
+        `<div class="vault-item-head">` +
+          `<span class="vault-item-icon">${item.icon}</span>` +
+          `<div><div class="vault-item-name">${item.name}</div><div class="vault-item-tag">${item.tag}</div></div>` +
+        `</div>` +
+        `<div class="vault-item-desc">${item.desc}</div>` +
+        `<div class="vault-item-footer">` +
+          `<span class="vault-cd-badge ${statusClass}">${statusLabel}</span>` +
+          `<span>${buys > 0 ? `Bought ×${buys}` : "New"}</span>` +
+        `</div>`;
+
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "workshop-buy-btn";
-      btn.disabled = !canAfford || blocked;
-      btn.textContent = blocked ? "ACTIVE" : `Buy ? ${item.cost} Gears`;
+      btn.className = "vault-buy-btn";
+      btn.disabled = disabled;
+      if (!unlocked) btn.textContent = `Locked · ${price} G`;
+      else if (activeBlocked) btn.textContent = "ACTIVE";
+      else if (onCooldown) btn.textContent = `Cooldown (${cdLeft}F)`;
+      else btn.textContent = `Buy · ${price} Gears`;
+
       btn.addEventListener("click", () => {
-        if (save.gears < item.cost || blocked) return;
-        save.gears -= item.cost;
+        if (!state.shopUnlocked || save.gears < price || activeBlocked || onCooldown) return;
+        save.gears -= price;
         writeSave(save);
         audio.playWorkshopBuy();
+        state.shopBuys[item.id] = buys + 1;
+        if (item.cooldown > 0) state.shopCooldowns[item.id] = item.cooldown;
+
         if (item.id === "chrono_vial") {
           applyTimeDelta(18.0, state.player.x, state.player.y - 20);
         } else if (item.id === "buffer_shield") {
@@ -366,12 +441,13 @@
         updateHud();
       });
       card.appendChild(btn);
-      shopGrid.appendChild(card);
+      const targetGrid = item.group === "supply" ? shopSuppliesGrid : shopRelicsGrid;
+      if (targetGrid) targetGrid.appendChild(card);
     }
   }
 
   function toggleShopOverlay(force) {
-    if (!state.started || state.gameOver || !state.shopUnlocked) return;
+    if (!state.started || state.gameOver) return;
     state.shopOpen = force !== undefined ? force : !state.shopOpen;
     if (state.shopOpen) {
       state.keys.clear(); state.mouseDown = false;
@@ -392,8 +468,10 @@
     killsDisplay.textContent = String(state.kills);
     gearsDisplay.textContent = String(state.gearsCollected);
     upgradesCountDisplay.textContent = String(getTotalUpgradeCount());
-    shopBtn.classList.toggle("hidden", !state.shopUnlocked);
-    draftShopBtn.classList.toggle("hidden", !state.shopUnlocked);
+    shopBtn.classList.remove("hidden");
+    shopBtn.classList.toggle("is-locked", !state.shopUnlocked);
+    draftShopBtn.classList.remove("hidden");
+    draftShopBtn.textContent = state.shopUnlocked ? "Open Relic Vault (B)" : "Preview Relic Vault (Unlocks F20)";
     syncMenuStats();
 
     const boss = getActiveBoss();
@@ -422,7 +500,10 @@
     state.draftLockTime = 0;
     state.mouseDown = false;
     state.keys.clear();
-    state.draftChoices = rollUpgradeChoices(state.floor, state.ownedUpgrades);
+    state.draftChoices = rollUpgradeChoices(state.floor, state.ownedUpgrades, state.lastCursedFloor, state.lastRelicFloor, state.lastMythicFloor);
+    if (state.draftChoices.some((u) => u && u.tier === "cursed")) state.lastCursedFloor = state.floor;
+    if (state.draftChoices.some((u) => u && u.tier === "relic")) state.lastRelicFloor = state.floor;
+    if (state.draftChoices.some((u) => u && u.tier === "mythic")) state.lastMythicFloor = state.floor;
     draftFloorNum.textContent = String(state.floor);
     upgradeCards.innerHTML = "";
     upgradeCards.classList.remove("input-locked");
@@ -438,7 +519,16 @@
       card.disabled = false;
       card.className = `upgrade-card tier-${upg.tier}`;
 
-      const drawbackHtml = upg.drawback ? `<div class="upg-drawback">${upg.drawback}</div>` : "";
+      let drawbackText = upg.drawback || "";
+      if (upg.id === "abyssal_toll") {
+        const dynamicCost = getCursedTimeCost(state.timeLeft);
+        drawbackText = `Immediately lose ${dynamicCost}.0s when taken (2.5% of clock, max 90s).`;
+      } else if (upg.id === "bloody_mainspring") {
+        drawbackText = "Kills grant -15% less time (stacks multiplicatively).";
+      } else if (upg.id === "doomsday_dial") {
+        drawbackText = "Timer drains 25% faster (compounds per stack).";
+      }
+      const drawbackHtml = drawbackText ? `<div class="upg-drawback">${drawbackText}</div>` : "";
       const stackHtml = count > 0 ? `<span class="upg-stack">×${count}</span>` : "";
 
       card.innerHTML =
@@ -464,15 +554,19 @@
 
   function applyUpgrade(upg) {
     if (!upg || !state.draftOpen || state.draftLockTime > 0) return;
+    if (upg.tier === "cursed") state.lastCursedFloor = state.floor;
+    if (upg.tier === "relic") state.lastRelicFloor = state.floor;
+    if (upg.tier === "mythic") state.lastMythicFloor = state.floor;
     state.ownedUpgrades[upg.id] = (state.ownedUpgrades[upg.id] || 0) + 1;
     state.mods = combineMods(state.ownedUpgrades);
-    state.player.dashCooldownMax = Math.max(0.22, 0.85 * state.mods.dashCdMult);
+    state.player.dashCooldownMax = getDashCooldownMax(state.mods);
 
     if (upg.id === "extra_wound") {
       applyTimeDelta(8.0, state.player.x, state.player.y);
     } else if (upg.id === "abyssal_toll") {
       const prev = state.timeLeft;
-      state.timeLeft = Math.max(1.0, state.timeLeft - 12.0);
+      const loss = getCursedTimeCost(state.timeLeft);
+      state.timeLeft = Math.max(1.0, state.timeLeft - loss);
       addPopup(state.player.x, state.player.y - 18, `-${(prev - state.timeLeft).toFixed(1)}s`, "#ff6b6b", 1.1);
     } else if (upg.id === "time_buffer") {
       state.bufferReady = true;
@@ -487,7 +581,7 @@
     if (draftSub) draftSub.classList.remove("is-locked");
     upgradeOverlay.classList.add("hidden");
     floorClearBanner.classList.remove("hidden");
-    const tierCol = upg.tier === "cursed" ? "#ff6b9a" : upg.tier === "legendary" ? "#ffe18a" : upg.tier === "epic" ? "#c57bff" : upg.tier === "uncommon" ? "#4ee08a" : "#2ee6c5";
+    const tierCol = upg.tier === "mythic" ? "#7cf7ff" : upg.tier === "relic" ? "#ff9f68" : upg.tier === "cursed" ? "#ff6b9a" : upg.tier === "legendary" ? "#ffe18a" : upg.tier === "epic" ? "#c57bff" : upg.tier === "uncommon" ? "#4ee08a" : upg.tier === "mini" ? "#9aa5b4" : "#2ee6c5";
     addPopup(0, -40, `${upg.name.toUpperCase()}!`, tierCol, 1.1);
     persistRunState();
     updateHud();
@@ -501,11 +595,11 @@
       buildList.innerHTML = `<div class="build-empty">No upgrades yet. Clear a floor to draft your first upgrade.</div>`;
       return;
     }
-    const order = { cursed: 0, legendary: 1, rare: 2, common: 3 };
+    const order = { mythic: 0, relic: 1, cursed: 2, legendary: 3, epic: 4, rare: 5, uncommon: 6, common: 7, mini: 8 };
     entries.sort((a, b) => {
       const ua = UPGRADE_MAP[a[0]], ub = UPGRADE_MAP[b[0]];
       if (!ua || !ub) return 0;
-      return (order[ua.tier] - order[ub.tier]) || ua.name.localeCompare(ub.name);
+      return ((order[ua.tier] ?? 9) - (order[ub.tier] ?? 9)) || ua.name.localeCompare(ub.name);
     });
     for (const [id, count] of entries) {
       const upg = UPGRADE_MAP[id];
@@ -553,12 +647,27 @@
     return { x: 0, y: -halfH + 45 };
   }
 
+  function computePlayerPower() {
+    const m = state.mods;
+    return (
+      Math.max(0, m.damageMult - 1) * 6 +
+      Math.max(0, m.fireRateMult - 1) * 5 +
+      m.extraBolts * 2.2 +
+      m.critChance * 6 +
+      (m.explosiveCogs || 0) * 3 +
+      (m.reapersShock || 0) * 3 +
+      (m.pierce || 0) * 1.2 +
+      (m.bounces || 0) * 0.9
+    );
+  }
+
   function loadFloor(floorNum) {
     const gen = generateFloor(floorNum);
     state.floor = floorNum;
     state.deepestFloor = Math.max(state.deepestFloor, floorNum);
     persistProgress();
     state.room = gen.room; state.hazards = gen.hazards;
+    document.body.classList.toggle("is-beyond", Boolean(state.room && state.room.isBeyond));
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.gears = [];
     state.popups = []; state.afterimages = []; state.ripples = [];
     state.mines = []; state.lightningArcs = [];
@@ -575,7 +684,7 @@
     for (const type of gen.enemySpecs) {
       const isBossType = type.startsWith("boss_");
       const pos = isBossType ? { x: 0, y: -110 } : findSpawnPos(200);
-      const enemy = createEnemy(type, pos.x, pos.y, floorNum);
+      const enemy = createEnemy(type, pos.x, pos.y, floorNum, computePlayerPower());
       enemy.id = state.nextEnemyId++;
       enemy.frozenTime = 0;
       enemy.slowTime = 0;
@@ -600,25 +709,35 @@
     state.transitioning = true; state.mouseDown = false;
     audio.playDescend();
     const nextFloor = state.floor + 1;
-    if (nextFloor % 10 === 0) veilSub.textContent = "BOSS CHAMBER";
-    else if (nextFloor % 5 === 0) veilSub.textContent = "ENTERING SANCTUM";
-    else veilSub.textContent = "DESCENDING DEEPER";
-    veilTitle.textContent = `FLOOR ${nextFloor}`;
+    const enteringBeyond = nextFloor === 101;
+    if (enteringBeyond) {
+      veilSub.textContent = "WELCOME TO";
+      veilTitle.textContent = "BEYOND TIME";
+      floorVeil.classList.add("beyond-veil", "glitch-active");
+    } else {
+      floorVeil.classList.remove("beyond-veil", "glitch-active");
+      if (nextFloor % 10 === 0) veilSub.textContent = nextFloor > 100 ? "BEYOND · BOSS CHAMBER" : "BOSS CHAMBER";
+      else if (nextFloor % 5 === 0) veilSub.textContent = nextFloor > 100 ? "WHITE SANCTUM" : "ENTERING SANCTUM";
+      else veilSub.textContent = nextFloor > 100 ? "BEYOND TIME" : "DESCENDING DEEPER";
+      veilTitle.textContent = `FLOOR ${nextFloor}`;
+    }
     floorVeil.classList.add("active");
     setTimeout(() => {
       loadFloor(nextFloor);
       floorVeil.classList.remove("active");
-      setTimeout(() => { state.transitioning = false; }, 220);
-    }, 340);
+      if (enteringBeyond) floorVeil.classList.remove("beyond-veil", "glitch-active");
+      setTimeout(() => { state.transitioning = false; }, 240);
+    }, enteringBeyond ? 1250 : 340);
   }
 
   function startRun() {
     audio.unlock(); audio.playChime();
+    document.body.classList.remove("is-beyond");
     clearRunSave();
     save.runsPlayed = (save.runsPlayed || 0) + 1;
     writeSave(save);
     state.started = true; state.paused = false; state.gameOver = false; state.modalOpen = false; state.transitioning = false;
-    state.draftOpen = false; state.buildOpen = false; state.shopOpen = false; state.shopUnlocked = false; state.workshopOpen = false; state.draftChoices = [];
+    state.draftOpen = false; state.buildOpen = false; state.shopOpen = false; state.shopUnlocked = false; state.shopCooldowns = {}; state.shopBuys = {}; state.lastCursedFloor = -99; state.lastRelicFloor = -99; state.lastMythicFloor = -99; state.activeBeam = null; state.workshopOpen = false; state.draftChoices = [];
     state.ownedUpgrades = {}; state.mods = combineMods({});
     state.freezeTime = 0; state.chronoDashBuff = 0; state.shotCount = 0;
     state.hitStreak = 0; state.killStreak = 0; state.momentumTimer = 0;
@@ -646,6 +765,12 @@
     state.draftOpen = false; state.buildOpen = false; state.workshopOpen = false; state.draftChoices = [];
     state.draftLockTime = 0; state.gameOverLockTime = 0;
     state.shopUnlocked = Boolean(savedRun.shopUnlocked);
+    state.shopCooldowns = savedRun.shopCooldowns ? { ...savedRun.shopCooldowns } : {};
+    state.shopBuys = savedRun.shopBuys ? { ...savedRun.shopBuys } : {};
+    state.lastCursedFloor = typeof savedRun.lastCursedFloor === "number" ? savedRun.lastCursedFloor : -99;
+    state.lastRelicFloor = typeof savedRun.lastRelicFloor === "number" ? savedRun.lastRelicFloor : -99;
+    state.lastMythicFloor = typeof savedRun.lastMythicFloor === "number" ? savedRun.lastMythicFloor : -99;
+    state.activeBeam = null;
     state.ownedUpgrades = { ...savedRun.ownedUpgrades };
     state.mods = combineMods(state.ownedUpgrades);
     state.freezeTime = 0; state.chronoDashBuff = 0; state.shotCount = 0;
@@ -682,6 +807,7 @@
     pauseOverlay.classList.add("hidden"); gameoverOverlay.classList.add("hidden");
     upgradeOverlay.classList.add("hidden"); buildOverlay.classList.add("hidden");
     workshopOverlay.classList.add("hidden");
+    document.body.classList.remove("is-beyond");
     floorClearBanner.classList.add("hidden"); menuOverlay.classList.remove("hidden");
     updateHud(); syncBodyClass();
   }
@@ -701,7 +827,8 @@
       return;
     }
     clearRunSave();
-    state.shopUnlocked = false; state.shopOpen = false;
+    state.shopUnlocked = false; state.shopOpen = false; state.shopCooldowns = {}; state.shopBuys = {}; state.lastCursedFloor = -99; state.lastRelicFloor = -99; state.lastMythicFloor = -99; state.activeBeam = null;
+    document.body.classList.remove("is-beyond");
     shopOverlay.classList.add("hidden"); shopBtn.classList.add("hidden"); draftShopBtn.classList.add("hidden");
     persistProgress();
     state.gameOver = true; state.gameOverLockTime = 0; state.timeLeft = 0; state.mouseDown = false; state.keys.clear();
@@ -809,17 +936,76 @@
     const my = p.y + Math.sin(p.angle) * (p.radius + 16);
     const vamp = m.vampiricChime > 0 && state.shotCount % 10 === 0;
 
-    const count = 1 + m.extraBolts;
-    const spreadStep = Math.min(0.22, 0.14 + count * 0.01);
-    for (let i = 0; i < count; i++) {
-      const offset = (i - (count - 1) * 0.5) * spreadStep;
-      spawnPlayerBolt(mx, my, p.angle + offset, dmg, spd, rad, { vamp: vamp && i === 0 });
+    const boltScale = 1 + m.extraBolts * 0.16;
+    if (m.chronoBeam > 0) {
+      const len = 740;
+      const bw = 9 + m.chronoBeam * 4 + Math.min(8, m.extraBolts * 0.7);
+      const x1 = mx, y1 = my;
+      const x2 = p.x + Math.cos(p.angle) * len;
+      const y2 = p.y + Math.sin(p.angle) * len;
+      state.activeBeam = { x1, y1, x2, y2, width: bw, life: 0.11, maxLife: 0.11 };
+      const dx = Math.cos(p.angle), dy = Math.sin(p.angle);
+      const beamDmg = dmg * (1.1 + (m.chronoBeam - 1) * 0.35) * boltScale;
+      for (const e of state.enemies.slice()) {
+        if (!e || e._killed || e.hp <= 0 || e.spawnTimer > 0) continue;
+        const px = e.x - p.x, py = e.y - p.y;
+        const proj = px * dx + py * dy;
+        if (proj < 0 || proj > len) continue;
+        const perp = Math.abs(px * -dy + py * dx);
+        if (perp <= e.radius + bw) {
+          const isCrit = Math.random() < m.critChance;
+          applyEnemyDamage(e, state.enemies.indexOf(e), isCrit ? beamDmg * m.critMult : beamDmg, isCrit);
+        }
+      }
+    } else {
+      const count = 1 + m.extraBolts;
+      if (count >= 12) {
+        // Permanent cap: bolts surround the player in a full 360° clockwork ring
+        for (let i = 0; i < count; i++) {
+          const a = p.angle + (i * Math.PI * 2) / count;
+          const bx = p.x + Math.cos(a) * (p.radius + 14);
+          const by = p.y + Math.sin(a) * (p.radius + 14);
+          spawnPlayerBolt(bx, by, a, dmg, spd, rad, { vamp: vamp && i === 0 });
+        }
+      } else {
+        const spreadStep = Math.min(0.22, 0.14 + count * 0.01);
+        for (let i = 0; i < count; i++) {
+          const offset = (i - (count - 1) * 0.5) * spreadStep;
+          spawnPlayerBolt(mx, my, p.angle + offset, dmg, spd, rad, { vamp: vamp && i === 0 });
+        }
+      }
     }
+
+    if (m.rearTurret > 0) {
+      for (let r = 0; r < m.rearTurret; r++) {
+        const spread = m.rearTurret > 1 ? (r - 0.5) * 0.22 : 0;
+        const ra = p.angle + Math.PI + spread;
+        spawnPlayerBolt(p.x + Math.cos(ra) * (p.radius + 14), p.y + Math.sin(ra) * (p.radius + 14), ra, dmg * 0.85 * (1 + m.extraBolts * 0.08), spd * 0.95, rad * 0.9, { noBounce: true });
+      }
+    }
+
+    if (m.twinEclipse > 0 && state.shotCount % 2 === 0) {
+      const eDmg = dmg * (0.7 + (m.twinEclipse - 1) * 0.25) * boltScale;
+      for (const side of [-1, 1]) {
+        const ea = p.angle + side * 0.28;
+        spawnPlayerBolt(p.x + Math.cos(ea) * 20, p.y + Math.sin(ea) * 20, ea, eDmg, spd * 0.96, rad * 1.25, { pierceBonus: 1, noBounce: true, life: 0.85 });
+      }
+    }
+
+    if (m.temporalVolley > 0 && state.shotCount % 3 === 0) {
+      const ea = state.lastAimAngle;
+      for (let t = -1; t <= 1; t++) {
+        const a = ea + t * 0.16;
+        spawnPlayerBolt(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, a, dmg * 0.55 * boltScale, spd * 0.92, rad * 0.85, { isShard: true, noBounce: true, life: 0.95 });
+      }
+    }
+
+    state.lastAimAngle = p.angle;
 
     if (m.gildedTempest > 0 && state.shotCount % 4 === 0) {
       for (let k = 0; k < 8; k++) {
         const a = p.angle + (k * Math.PI) / 4;
-        spawnPlayerBolt(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, a, dmg * 0.65, spd * 0.9, rad * 0.85, { life: 0.95 });
+        spawnPlayerBolt(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, a, dmg * 0.65 * boltScale, spd * 0.9, rad * 0.85, { life: 0.95 });
       }
       state.ripples.push({ x: p.x, y: p.y, radius: 12, maxRadius: 56, life: 0.24, maxLife: 0.24, color: "#ffe18a" });
     }
@@ -827,7 +1013,8 @@
     const momentumBoost = m.momentumEngine > 0 ? Math.min(0.45, state.hitStreak * 0.05 * m.momentumEngine) : 0;
     const chronoBoost = state.chronoDashBuff > 0 ? 0.35 * m.chronoDash : 0;
     const totalRate = Math.max(0.35, m.fireRateMult + momentumBoost + chronoBoost);
-    p.fireTimer = Math.max(0.055, p.fireCooldown / totalRate);
+    const minFireCd = m.chronoBeam > 0 ? 0.085 : 0.055;
+    p.fireTimer = Math.max(minFireCd, p.fireCooldown / totalRate);
     p.recoil = 6.5; state.camera.shake = Math.max(state.camera.shake, 2.2); audio.playShoot();
 
     for (let i = 0; i < 4; i++) {
@@ -836,102 +1023,194 @@
     }
   }
 
-  function handleEnemyKill(e) {
-    const realIndex = state.enemies.indexOf(e);
-    if (realIndex === -1) return;
-    state.enemies.splice(realIndex, 1);
+  const MAX_KILL_CHAIN_DEPTH = 2;
+  const MAX_KILLS_PER_CASCADE = 60;
+  const MAX_CLOCKWORK_BOLTS_PER_CASCADE = 16;
+
+  function handleEnemyKill(rootEnemy) {
+    if (!rootEnemy || rootEnemy._killed) return;
     const m = state.mods;
-    state.kills += 1;
-    state.killStreak += 1;
+    const killQueue = [{ enemy: rootEnemy, depth: 0 }];
+    let processed = 0;
+    let clockworkBoltsSpawned = 0;
 
-    if (e.isBoss) {
-      audio.playBossDefeat();
-      save.bossesDefeated = (save.bossesDefeated || 0) + 1;
-      state.hitStop = 0.09;
-      state.camera.shake = Math.max(state.camera.shake, 18);
-      burstParticles(e.x, e.y, 48, "#f2c14e", "#2ee6c5", 90, 340);
-      state.ripples.push({ x: e.x, y: e.y, radius: 20, maxRadius: 210, life: 0.65, maxLife: 0.65, color: "#ffe18a" });
-      addPopup(e.x, e.y - 42, "BOSS DEFEATED!", "#ffe18a", 1.5);
-    } else {
-      audio.playEnemyKill();
-      state.hitStop = 0.025;
-      state.camera.shake = Math.max(state.camera.shake, e.type === "brute" ? 9 : 5.5);
-      burstParticles(e.x, e.y, e.type === "brute" ? 22 : 14, "#f2c14e", "#2ee6c5", 70, 240);
-      state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: e.type === "brute" ? 72 : 48, life: 0.28, maxLife: 0.28, color: "#f2c14e" });
-    }
+    while (killQueue.length > 0 && processed < MAX_KILLS_PER_CASCADE) {
+      const { enemy: e, depth } = killQueue.shift();
+      if (!e || e._killed) continue;
+      const realIndex = state.enemies.indexOf(e);
+      if (realIndex === -1) continue;
+      e._killed = true;
+      e.hp = 0;
+      state.enemies.splice(realIndex, 1);
+      processed += 1;
+      state.kills += 1;
+      state.killStreak += 1;
 
-    const timeGain = Math.max(0.3, e.timeReward + m.killTimeBonus + (e.type === "brute" ? m.bruteTimeBonus : 0));
-    applyTimeDelta(timeGain, e.x, e.y);
-
-    if (m.streakBonus > 0 && state.killStreak % 3 === 0) {
-      applyTimeDelta(m.streakBonus, state.player.x, state.player.y - 26);
-      addPopup(state.player.x, state.player.y - 44, `STREAK ×${state.killStreak}!`, "#ffe18a", 0.95);
-    }
-
-    let gearCount = e.gears + m.guaranteedExtraGears;
-    if (m.extraGearChance > 0 && Math.random() < Math.min(1, m.extraGearChance)) gearCount += 1;
-    gearCount = Math.round(gearCount * m.gearMult);
-    for (let g = 0; g < gearCount; g++) {
-      const a = Math.random() * Math.PI * 2, spd = 55 + Math.random() * (e.isBoss ? 180 : 85);
-      if (state.gears.length < 70) {
-        state.gears.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, phase: Math.random() * Math.PI * 2 });
+      if (e.isBoss) {
+        audio.playBossDefeat();
+        save.bossesDefeated = (save.bossesDefeated || 0) + 1;
+        state.hitStop = 0.09;
+        state.camera.shake = Math.max(state.camera.shake, 18);
+        burstParticles(e.x, e.y, 48, "#f2c14e", "#2ee6c5", 90, 340);
+        state.ripples.push({ x: e.x, y: e.y, radius: 20, maxRadius: 210, life: 0.65, maxLife: 0.65, color: "#ffe18a" });
+        addPopup(e.x, e.y - 42, "BOSS DEFEATED!", "#ffe18a", 1.5);
       } else {
-        state.gearsCollected += 1; save.gears += 1;
-      }
-    }
-
-    if (e.isBoss) {
-      // Clear any remaining boss minions immediately on boss defeat
-      for (const minion of state.enemies) {
-        burstParticles(minion.x, minion.y, 10, "#2ee6c5", "#ffe18a", 50, 150);
-      }
-      state.enemies = [];
-      state.enemyBullets = [];
-      persistProgress();
-    }
-
-    if (m.explosiveCogs > 0) {
-      const expR = 90 + m.explosiveCogs * 18;
-      const expDmg = 26 * m.explosiveCogs * m.damageMult;
-      state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: expR, life: 0.3, maxLife: 0.3, color: "#ff9c42" });
-      burstParticles(e.x, e.y, 12, "#ff9c42", "#ffe18a", 80, 220);
-      for (const o of state.enemies.slice()) {
-        if (!o || o.hp <= 0) continue;
-        if (Math.hypot(o.x - e.x, o.y - e.y) <= expR + o.radius) {
-          o.hp -= expDmg; o.hitFlash = 0.09;
-          if (o.hp <= 0) handleEnemyKill(o);
+        if (processed <= 4) audio.playEnemyKill();
+        state.hitStop = Math.max(state.hitStop, 0.025);
+        state.camera.shake = Math.max(state.camera.shake, e.type === "brute" ? 9 : 5.5);
+        if (processed <= 8) {
+          burstParticles(e.x, e.y, e.type === "brute" ? 22 : 14, "#f2c14e", "#2ee6c5", 70, 240);
+          state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: e.type === "brute" ? 72 : 48, life: 0.28, maxLife: 0.28, color: "#f2c14e" });
         }
       }
-    }
 
-    if (m.reapersShock > 0) {
-      const sr = 125 + m.reapersShock * 25;
-      const sdmg = 32 * m.reapersShock * m.damageMult;
-      state.ripples.push({ x: e.x, y: e.y, radius: 14, maxRadius: sr, life: 0.38, maxLife: 0.38, color: "#2ee6c5" });
-      for (const o of state.enemies.slice()) {
-        if (!o || o.hp <= 0) continue;
-        if (Math.hypot(o.x - e.x, o.y - e.y) <= sr + o.radius) {
-          o.hp -= sdmg; o.hitFlash = 0.09;
-          if (o.hp <= 0) handleEnemyKill(o);
+      const rawGain = e.timeReward + m.killTimeBonus + (e.type === "brute" ? m.bruteTimeBonus : 0);
+      const timeGain = Math.max(0.25, rawGain * (m.killTimeMult || 1));
+      applyTimeDelta(timeGain, e.x, e.y);
+
+      if (m.streakBonus > 0 && state.killStreak % 3 === 0) {
+        applyTimeDelta(m.streakBonus, state.player.x, state.player.y - 26);
+        if (processed <= 4) {
+          addPopup(state.player.x, state.player.y - 44, `STREAK ×${state.killStreak}!`, "#ffe18a", 0.95);
         }
       }
-    }
 
-    if (m.masterClockwork > 0) {
-      const dmg = 16 * m.damageMult * m.masterClockwork;
-      for (let k = 0; k < 4; k++) {
-        const a = Math.random() * Math.PI * 2;
-        spawnPlayerBolt(e.x, e.y, a, dmg, 540, 5.0, { pierceBonus: 2, noBounce: true, life: 0.9 });
+      if (m.pendulumWard > 0) {
+        const need = Math.max(8, 14 - m.pendulumWard * 2);
+        if (state.kills % need === 0) {
+          state.bufferReady = true;
+          applyTimeDelta(1.5, state.player.x, state.player.y - 24);
+          addPopup(state.player.x, state.player.y - 46, "WARD RESTORED!", "#ff9f68", 1.0);
+        }
+      }
+
+      if (m.solarCore > 0 && e.burnTime > 0 && processed <= 10) {
+        for (const o of state.enemies) {
+          if (!o || o._killed || o.hp <= 0) continue;
+          if (Math.hypot(o.x - e.x, o.y - e.y) <= 145) {
+            o.burnTime = Math.max(o.burnTime || 0, 2.5);
+            o.burnDps = Math.max(o.burnDps || 0, (e.burnDps || 10) * 0.9);
+          }
+        }
+      }
+
+      let gearCount = e.gears + m.guaranteedExtraGears;
+      if (m.extraGearChance > 0 && Math.random() < Math.min(1, m.extraGearChance)) gearCount += 1;
+      gearCount = Math.round(gearCount * m.gearMult);
+      for (let g = 0; g < gearCount; g++) {
+        const a = Math.random() * Math.PI * 2, spd = 55 + Math.random() * (e.isBoss ? 180 : 85);
+        if (state.gears.length < 70) {
+          state.gears.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, phase: Math.random() * Math.PI * 2 });
+        } else {
+          state.gearsCollected += 1; save.gears += 1;
+        }
+      }
+
+      if (e.isBoss) {
+        // Clear any remaining boss minions immediately on boss defeat
+        for (const minion of state.enemies) {
+          if (minion) minion._killed = true;
+          burstParticles(minion.x, minion.y, 10, "#2ee6c5", "#ffe18a", 50, 150);
+        }
+        state.enemies = [];
+        state.enemyBullets = [];
+        persistProgress();
+        break;
+      }
+
+      if (depth < MAX_KILL_CHAIN_DEPTH && m.explosiveCogs > 0) {
+        const expR = Math.min(180, 90 + m.explosiveCogs * 18);
+        const procBoltScale = 1 + (m.extraBolts || 0) * 0.1;
+        const expDmg = 26 * m.explosiveCogs * m.damageMult * procBoltScale;
+        if (processed <= 6) {
+          state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: expR, life: 0.3, maxLife: 0.3, color: "#ff9c42" });
+          burstParticles(e.x, e.y, 12, "#ff9c42", "#ffe18a", 80, 220);
+        }
+        for (const o of state.enemies) {
+          if (!o || o._killed || o.hp <= 0) continue;
+          if (Math.hypot(o.x - e.x, o.y - e.y) <= expR + o.radius) {
+            o.hp -= expDmg; o.hitFlash = 0.09;
+            if (o.hp <= 0) killQueue.push({ enemy: o, depth: depth + 1 });
+          }
+        }
+      }
+
+      if (depth < MAX_KILL_CHAIN_DEPTH && m.reapersShock > 0) {
+        const sr = Math.min(220, 125 + m.reapersShock * 25);
+        const sdmg = 32 * m.reapersShock * m.damageMult * (1 + (m.extraBolts || 0) * 0.1);
+        if (processed <= 6) {
+          state.ripples.push({ x: e.x, y: e.y, radius: 14, maxRadius: sr, life: 0.38, maxLife: 0.38, color: "#2ee6c5" });
+        }
+        for (const o of state.enemies) {
+          if (!o || o._killed || o.hp <= 0) continue;
+          if (Math.hypot(o.x - e.x, o.y - e.y) <= sr + o.radius) {
+            o.hp -= sdmg; o.hitFlash = 0.09;
+            if (o.hp <= 0) killQueue.push({ enemy: o, depth: depth + 1 });
+          }
+        }
+      }
+
+      if (m.masterClockwork > 0 && clockworkBoltsSpawned < MAX_CLOCKWORK_BOLTS_PER_CASCADE) {
+        const dmg = 16 * m.damageMult * m.masterClockwork * (1 + (m.extraBolts || 0) * 0.1);
+        const toSpawn = Math.min(4, MAX_CLOCKWORK_BOLTS_PER_CASCADE - clockworkBoltsSpawned);
+        for (let k = 0; k < toSpawn; k++) {
+          const a = Math.random() * Math.PI * 2;
+          spawnPlayerBolt(e.x, e.y, a, dmg, 540, 5.0, { pierceBonus: 2, noBounce: true, life: 0.9 });
+          clockworkBoltsSpawned += 1;
+        }
       }
     }
   }
 
   function applyEnemyDamage(e, index, dmg, isCrit) {
     if (!e || e.hp <= 0 || state.enemies.indexOf(e) === -1) return;
-    e.hp -= dmg;
+    const m = state.mods;
+    const boltScale = 1 + (m.extraBolts || 0) * 0.16;
+    const finalDmg = e.isBoss && m.epochBreaker > 0 ? dmg * (1 + 0.15 * m.epochBreaker) : dmg;
+    e.hp -= finalDmg;
     e.hitFlash = 0.09;
     state.hitStreak += 1;
     state.momentumTimer = 2.4;
+    if (m.emberRounds > 0) {
+      e.burnTime = 3.0;
+      e.burnDps = Math.max(e.burnDps || 0, Math.max(8, finalDmg * 0.28 * m.emberRounds * boltScale));
+    }
+    if (m.prismSplit > 0 && state.time - (e._lastSplit || -1) > 0.28) {
+      e._lastSplit = state.time;
+      const baseA = Math.atan2(e.y - state.player.y, e.x - state.player.x);
+      const sdmg = Math.max(6, finalDmg * 0.45 * boltScale);
+      spawnPlayerBolt(e.x, e.y, baseA + 0.55, sdmg, 540, 4.2, { isShard: true, noBounce: true, life: 0.7 });
+      spawnPlayerBolt(e.x, e.y, baseA - 0.55, sdmg, 540, 4.2, { isShard: true, noBounce: true, life: 0.7 });
+    }
+    if (m.chronosSnare > 0 && Math.random() < 0.22 + (m.chronosSnare - 1) * 0.1) {
+      e.frozenTime = Math.max(e.frozenTime || 0, e.isBoss ? 0.22 : 0.65);
+      e.hp -= finalDmg * 0.35 * m.chronosSnare * boltScale;
+    }
+    if (m.sunderGear > 0 && state.hitStreak % 5 === 0) {
+      const sr = 115;
+      const sdmg = finalDmg * 0.55 * m.sunderGear * boltScale;
+      state.ripples.push({ x: e.x, y: e.y, radius: 12, maxRadius: sr, life: 0.28, maxLife: 0.28, color: "#ff9f68" });
+      for (const o of state.enemies.slice()) {
+        if (!o || o._killed || o.hp <= 0 || o.id === e.id) continue;
+        if (Math.hypot(o.x - e.x, o.y - e.y) <= sr + o.radius) {
+          o.hp -= sdmg; o.hitFlash = 0.08;
+          if (o.hp <= 0) handleEnemyKill(o);
+        }
+      }
+    }
+    if (m.astralCascade > 0 && state.hitStreak % 6 === 0) {
+      const ar = 130;
+      const admg = finalDmg * 0.75 * m.astralCascade * boltScale;
+      state.ripples.push({ x: e.x, y: e.y, radius: 16, maxRadius: ar, life: 0.34, maxLife: 0.34, color: "#7cf7ff" });
+      burstParticles(e.x, e.y, 10, "#7cf7ff", "#ffe18a", 70, 210);
+      for (const o of state.enemies.slice()) {
+        if (!o || o._killed || o.hp <= 0) continue;
+        if (Math.hypot(o.x - e.x, o.y - e.y) <= ar + o.radius) {
+          o.hp -= admg; o.hitFlash = 0.08;
+          if (o.hp <= 0) handleEnemyKill(o);
+        }
+      }
+    }
 
     if (e.isBoss && e.phase === 1 && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
       e.phase = 2;
@@ -945,7 +1224,7 @@
       const helperType = e.type === "boss_warden" ? "cogwalker" : "springskitter";
       for (let s = 0; s < 2; s++) {
         const pos = findSpawnPos(140);
-        const m = createEnemy(helperType, pos.x, pos.y, state.floor);
+        const m = createEnemy(helperType, pos.x, pos.y, state.floor, computePlayerPower());
         m.id = state.nextEnemyId++;
         m.frozenTime = 0; m.slowTime = 0; m.dashHit = false;
         state.enemies.push(m);
@@ -954,10 +1233,21 @@
 
     if (isCrit) {
       audio.playCrit();
-      addPopup(e.x, e.y - 16, `${Math.round(dmg)}!`, "#ffe18a", 0.55);
-      if (state.mods.eternalHand > 0) {
+      addPopup(e.x, e.y - 16, `${Math.round(finalDmg)}!`, "#ffe18a", 0.55);
+      if (m.eternalHand > 0) {
         e.frozenTime = Math.max(e.frozenTime || 0, e.isBoss ? 0.35 : 1.2);
-        applyTimeDelta(0.6 * state.mods.eternalHand, e.x, e.y - 26);
+        applyTimeDelta(0.6 * m.eternalHand, e.x, e.y - 26);
+      }
+      if (m.epochBreaker > 0) {
+        const edmg = finalDmg * 0.5 * boltScale;
+        state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: 85, life: 0.24, maxLife: 0.24, color: "#7cf7ff" });
+        for (const o of state.enemies.slice()) {
+          if (!o || o._killed || o.hp <= 0 || o.id === e.id) continue;
+          if (Math.hypot(o.x - e.x, o.y - e.y) <= 85 + o.radius) {
+            o.hp -= edmg; o.hitFlash = 0.08;
+            if (o.hp <= 0) handleEnemyKill(o);
+          }
+        }
       }
     }
 
@@ -975,7 +1265,7 @@
         }
         if (nearest) {
           state.lightningArcs.push({ x1: e.x, y1: e.y, x2: nearest.x, y2: nearest.y, life: 0.16, maxLife: 0.16 });
-          nearest.hp -= dmg * 0.5 * state.mods.chainLightning;
+          nearest.hp -= finalDmg * 0.5 * m.chainLightning * (1 + (m.extraBolts || 0) * 0.1);
           nearest.hitFlash = 0.1;
           if (nearest.hp <= 0) handleEnemyKill(nearest, nearestIdx);
         }
@@ -1055,7 +1345,7 @@
     if (mx !== 0 || my !== 0) { p.dashDirX = mx; p.dashDirY = my; }
     else { p.dashDirX = Math.cos(p.angle); p.dashDirY = Math.sin(p.angle); }
     p.dashTime = p.dashDuration;
-    p.dashCooldownMax = Math.max(0.22, 0.85 * m.dashCdMult);
+    p.dashCooldownMax = getDashCooldownMax(m);
     p.dashCooldown = p.dashCooldownMax;
     for (const e of state.enemies) e.dashHit = false;
 
@@ -1080,7 +1370,18 @@
     }
 
     if (m.zeroPointMine > 0 && state.mines.length < 10) {
-      state.mines.push({ x: p.x, y: p.y, radius: 95, fuse: 2.2, damage: 48 * m.zeroPointMine * m.damageMult });
+      state.mines.push({ x: p.x, y: p.y, radius: 95, fuse: 2.2, damage: 48 * m.zeroPointMine * m.damageMult * (1 + (m.extraBolts || 0) * 0.1) });
+    }
+    if (m.aetherCapacitor > 0) {
+      const capDmg = Math.max(12, p.bulletDamage * m.damageMult * 0.9 * m.aetherCapacitor * (1 + (m.extraBolts || 0) * 0.16));
+      const targets = state.enemies
+        .filter((o) => o && !o._killed && o.hp > 0 && o.spawnTimer <= 0 && Math.hypot(o.x - p.x, o.y - p.y) <= 260)
+        .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
+        .slice(0, 4);
+      for (const t of targets) {
+        state.lightningArcs.push({ x1: p.x, y1: p.y, x2: t.x, y2: t.y, life: 0.2, maxLife: 0.2 });
+        applyEnemyDamage(t, state.enemies.indexOf(t), capDmg, false);
+      }
     }
   }
 
@@ -1167,7 +1468,7 @@
       toggleBuildOverlay();
       return;
     }
-    if (code === "KeyB" && state.started && !state.gameOver && state.shopUnlocked) {
+    if (code === "KeyB" && state.started && !state.gameOver) {
       toggleShopOverlay();
       return;
     }
@@ -1353,6 +1654,37 @@
 
     if (state.freezeTime > 0) state.freezeTime = Math.max(0, state.freezeTime - dt);
     if (state.chronoDashBuff > 0) state.chronoDashBuff = Math.max(0, state.chronoDashBuff - dt);
+    if (state.activeBeam && state.activeBeam.life > 0) {
+      state.activeBeam.life = Math.max(0, state.activeBeam.life - dt);
+    }
+    if (state.mods.orbitingCogs > 0) {
+      state.orbitAngle = (state.orbitAngle || 0) + dt * (2.6 + state.mods.orbitingCogs * 0.35);
+      const count = Math.min(6, state.mods.orbitingCogs + 1);
+      const orbitR = state.player.radius + 44;
+      const cogDmg = 18 * state.mods.orbitingCogs * state.mods.damageMult * (1 + (state.mods.extraBolts || 0) * 0.16);
+      for (const e of state.enemies.slice()) {
+        if (!e || e._killed || e.hp <= 0 || e.spawnTimer > 0) continue;
+        if (state.time - (e._lastCogHit || -1) < 0.35) continue;
+        for (let i = 0; i < count; i++) {
+          const a = state.orbitAngle + (i * Math.PI * 2) / count;
+          const cx = state.player.x + Math.cos(a) * orbitR;
+          const cy = state.player.y + Math.sin(a) * orbitR;
+          if (Math.hypot(e.x - cx, e.y - cy) <= e.radius + 14) {
+            e._lastCogHit = state.time;
+            applyEnemyDamage(e, state.enemies.indexOf(e), cogDmg, false);
+            break;
+          }
+        }
+      }
+    }
+    if (state.mods.emberRounds > 0) {
+      for (const e of state.enemies.slice()) {
+        if (!e || e._killed || e.hp <= 0 || !e.burnTime || e.burnTime <= 0) continue;
+        e.burnTime = Math.max(0, e.burnTime - dt);
+        e.hp -= (e.burnDps || 8) * dt;
+        if (e.hp <= 0) handleEnemyKill(e);
+      }
+    }
     if (state.momentumTimer > 0) {
       state.momentumTimer -= dt;
       if (state.momentumTimer <= 0) state.hitStreak = 0;
@@ -1441,9 +1773,15 @@
     if (!state.room.gateOpen && !worldFrozen) {
       for (const h of state.hazards) {
         if (h.type === "saw") {
-          h.x += h.dir * h.speed * dt;
-          if (h.x > h.x2) { h.x = h.x2; h.dir = -1; }
-          if (h.x < h.x1) { h.x = h.x1; h.dir = 1; }
+          if (h.axis === "y") {
+            h.y += h.dir * h.speed * dt;
+            if (h.y > h.y2) { h.y = h.y2; h.dir = -1; }
+            if (h.y < h.y1) { h.y = h.y1; h.dir = 1; }
+          } else {
+            h.x += h.dir * h.speed * dt;
+            if (h.x > h.x2) { h.x = h.x2; h.dir = -1; }
+            if (h.x < h.x1) { h.x = h.x1; h.dir = 1; }
+          }
           h.spin += dt * 7.5 * h.dir;
           if (Math.hypot(p.x - h.x, p.y - h.y) < p.radius + h.radius - 3) damagePlayer(h.penalty);
         } else if (h.type === "vent") {
@@ -1584,6 +1922,7 @@
       state.room.gateOpen = true;
       state.enemyBullets = [];
       state.freezeTime = 0;
+      decrementShopCooldowns();
       if (state.floor >= 20 && !state.shopUnlocked) {
         state.shopUnlocked = true;
         audio.playWorkshopBuy();
@@ -1675,6 +2014,61 @@
                 const a = baseA + k * 0.14;
                 state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 310 * m.enemySpeedMult, vy: Math.sin(a) * 310 * m.enemySpeedMult, radius: 7, penalty: e.bulletPenalty, life: 4.0, color: "#ffe18a" });
               }
+            }
+          }
+        }
+      } else if (e.isBoss || e.isSubBoss) {
+        const isFast = e.type.includes("stormcoil") || e.type.includes("hourglass") || e.type === "boss_sovereign";
+        e.vx = -dirY * e.strafeDir * e.speed * spdMult * (isFast ? 0.7 : 0.45) + dirX * (dist > 190 ? 0.75 : 0.25) * e.speed * spdMult;
+        e.vy = dirX * e.strafeDir * e.speed * spdMult * (isFast ? 0.7 : 0.45) + dirY * (dist > 190 ? 0.75 : 0.25) * e.speed * spdMult;
+        if (e.type.includes("stormcoil") || e.type === "boss_sovereign" || (e.phase === 2 && e.type.includes("hourglass"))) {
+          e.specialTimer -= effDt;
+          if (e.specialTimer <= 0) {
+            e.specialTimer = e.isSubBoss ? 7.5 : (e.phase === 2 ? 4.4 : 5.8);
+            const pos = findSpawnPos(200);
+            burstParticles(e.x, e.y, 14, e.color || "#7cf7ff", e.coreColor || "#ffe18a", 60, 180);
+            e.x = pos.x; e.y = pos.y;
+            burstParticles(e.x, e.y, 14, e.color || "#7cf7ff", e.coreColor || "#ffe18a", 60, 180);
+          }
+        }
+        e.fireTimer -= effDt;
+        e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown;
+          e.charging = false;
+          const patterns = e.type === "boss_sovereign" ? 4 : 3;
+          e.attackIndex = (e.attackIndex + 1) % patterns;
+          const col = e.color || "#ff9f68";
+          const core = e.coreColor || "#ffe18a";
+          if (e.attackIndex === 0) {
+            const count = e.isSubBoss ? 6 : (e.phase === 2 ? 16 : 12);
+            const offset = state.time * (e.type.includes("hourglass") ? 1.1 : 0.65);
+            for (let k = 0; k < count; k++) {
+              const a = offset + (k * Math.PI * 2) / count;
+              const spd = (e.type.includes("furnace") ? 225 : 265) * m.enemySpeedMult;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, radius: e.type.includes("furnace") ? 9 : 7.5, penalty: e.bulletPenalty, life: 4.5, color: col });
+            }
+          } else if (e.attackIndex === 1) {
+            const fan = e.isSubBoss ? 3 : (e.phase === 2 ? 7 : 5);
+            for (let k = 0; k < fan; k++) {
+              const a = e.angle + (k - (fan - 1) * 0.5) * 0.19;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 335 * m.enemySpeedMult, vy: Math.sin(a) * 335 * m.enemySpeedMult, radius: 7.5, penalty: e.bulletPenalty, life: 4.0, color: core });
+            }
+          } else if (e.attackIndex === 2) {
+            for (const side of [-1, 1]) {
+              const baseA = e.angle + side * 0.42;
+              const n = e.isSubBoss ? 2 : (e.phase === 2 ? 4 : 3);
+              for (let k = 0; k < n; k++) {
+                const a = baseA + (k - (n - 1) * 0.5) * 0.14;
+                state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * 290 * m.enemySpeedMult, vy: Math.sin(a) * 290 * m.enemySpeedMult, radius: 7.5, penalty: e.bulletPenalty, life: 4.2, color: col });
+              }
+            }
+          } else {
+            const count = e.phase === 2 ? 18 : 14;
+            for (let k = 0; k < count; k++) {
+              const a = state.time * 0.9 + (k * Math.PI * 2) / count;
+              const spd = (k % 2 === 0 ? 310 : 210) * m.enemySpeedMult;
+              state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, radius: 8, penalty: e.bulletPenalty, life: 4.8, color: k % 2 === 0 ? "#7cf7ff" : "#ff9f68" });
             }
           }
         }

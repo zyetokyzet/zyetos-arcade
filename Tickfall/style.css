@@ -1458,3 +1458,447 @@ body.is-touch.overlay-open .touch-controls {
     width: min(300px, 64vw);
   }
 }
+
+/* Overhauled Relic Shop: Clockwork Curio Vault */
+.hud-badge.is-locked {
+  opacity: 0.68;
+  border-color: rgba(146, 160, 181, 0.35);
+}
+.hud-badge.is-locked .hud-value {
+  color: var(--text-muted);
+}
+
+.vault-card {
+  width: min(860px, 94vw);
+  max-height: 90dvh;
+  padding: 22px 24px 20px;
+  border: 1.5px solid rgba(242, 193, 78, 0.52);
+  background: radial-gradient(circle at 50% -10%, rgba(242, 193, 78, 0.14), rgba(10, 14, 22, 0.97) 52%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), inset 0 0 36px rgba(242, 193, 78, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vault-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  text-align: left;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(242, 193, 78, 0.22);
+}
+
+.vault-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vault-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: var(--gold-bright);
+  background: radial-gradient(circle, rgba(242, 193, 78, 0.24), rgba(16, 20, 30, 0.9));
+  border: 1px solid rgba(242, 193, 78, 0.55);
+  box-shadow: 0 0 18px rgba(242, 193, 78, 0.2);
+}
+
+.vault-title {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 26px;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+}
+
+.vault-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vault-status-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid rgba(46, 230, 197, 0.55);
+  background: rgba(46, 230, 197, 0.12);
+  color: #7ffff0;
+}
+
+.vault-status-pill.locked {
+  border-color: rgba(255, 156, 66, 0.55);
+  background: rgba(255, 156, 66, 0.12);
+  color: #ffc27d;
+}
+
+.vault-bank {
+  margin: 0;
+}
+
+.vault-lock-banner {
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 156, 66, 0.45);
+  background: linear-gradient(90deg, rgba(255, 156, 66, 0.14), rgba(255, 91, 91, 0.08));
+  color: #ffd3a0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.vault-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vault-section-title {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.vault-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  padding: 13px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 26, 38, 0.94), rgba(11, 15, 22, 0.98));
+  border: 1px solid rgba(242, 193, 78, 0.26);
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.vault-item:hover:not(.is-disabled) {
+  transform: translateY(-2px);
+}
+
+.vault-item.tier-rare {
+  border-color: rgba(46, 230, 197, 0.5);
+}
+.vault-item.tier-epic {
+  border-color: rgba(197, 123, 255, 0.58);
+  background: linear-gradient(180deg, rgba(30, 20, 44, 0.94), rgba(12, 10, 19, 0.98));
+}
+.vault-item.tier-legendary {
+  border-color: rgba(255, 225, 138, 0.72);
+  background: linear-gradient(180deg, rgba(44, 34, 15, 0.94), rgba(16, 13, 9, 0.98));
+  box-shadow: inset 0 0 18px rgba(242, 193, 78, 0.08);
+}
+.vault-item.tier-cursed {
+  border-color: rgba(255, 91, 110, 0.68);
+  background: linear-gradient(180deg, rgba(44, 15, 26, 0.94), rgba(16, 9, 14, 0.98));
+  box-shadow: inset 0 0 18px rgba(255, 68, 92, 0.1);
+}
+
+.vault-item.is-disabled {
+  opacity: 0.62;
+}
+
+.vault-item-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.vault-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  color: var(--gold-bright);
+  background: rgba(242, 193, 78, 0.1);
+  border: 1px solid rgba(242, 193, 78, 0.3);
+  flex-shrink: 0;
+}
+.tier-rare .vault-item-icon { color: var(--teal); border-color: rgba(46, 230, 197, 0.45); background: rgba(46, 230, 197, 0.1); }
+.tier-epic .vault-item-icon { color: #d59dff; border-color: rgba(197, 123, 255, 0.5); background: rgba(197, 123, 255, 0.12); }
+.tier-cursed .vault-item-icon { color: #ff7082; border-color: rgba(255, 91, 110, 0.5); background: rgba(255, 91, 110, 0.12); }
+
+.vault-item-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+
+.vault-item-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.tier-rare .vault-item-tag { color: var(--teal); }
+.tier-epic .vault-item-tag { color: #c57bff; }
+.tier-legendary .vault-item-tag { color: #ffe18a; }
+.tier-cursed .vault-item-tag { color: #ff7082; }
+
+.vault-item-desc {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.78);
+  min-height: 30px;
+}
+
+.vault-item-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.vault-cd-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #c5d1e0;
+}
+.vault-cd-badge.ready {
+  background: rgba(46, 230, 197, 0.14);
+  color: #7ffff0;
+}
+.vault-cd-badge.wait {
+  background: rgba(255, 156, 66, 0.16);
+  color: #ffc27d;
+}
+.vault-cd-badge.locked {
+  background: rgba(255, 91, 91, 0.14);
+  color: #ff9c9c;
+}
+
+.vault-buy-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(242, 193, 78, 0.55);
+  background: linear-gradient(180deg, rgba(242, 193, 78, 0.22), rgba(242, 193, 78, 0.1));
+  color: #ffe8a3;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+.vault-buy-btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+.vault-buy-btn:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+.tier-cursed .vault-buy-btn:not(:disabled) {
+  border-color: rgba(255, 91, 110, 0.72);
+  background: linear-gradient(180deg, rgba(255, 91, 110, 0.28), rgba(180, 32, 60, 0.16));
+  color: #ffc0c8;
+}
+.tier-epic .vault-buy-btn:not(:disabled) {
+  border-color: rgba(197, 123, 255, 0.65);
+  background: linear-gradient(180deg, rgba(197, 123, 255, 0.24), rgba(112, 48, 178, 0.14));
+  color: #ebd0ff;
+}
+.tier-rare .vault-buy-btn:not(:disabled) {
+  border-color: rgba(46, 230, 197, 0.6);
+  background: linear-gradient(180deg, rgba(46, 230, 197, 0.22), rgba(18, 120, 108, 0.14));
+  color: #a8fff2;
+}
+
+/* Floor 100+ Mini tier card styling */
+.upgrade-card.tier-mini {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: linear-gradient(180deg, rgba(20, 24, 32, 0.94), rgba(11, 13, 18, 0.98));
+  box-shadow: none;
+}
+.upgrade-card.tier-mini:hover {
+  border-color: rgba(203, 213, 225, 0.72);
+  box-shadow: 0 10px 24px rgba(148, 163, 184, 0.16);
+}
+.upgrade-card.tier-mini .upg-tier,
+.upgrade-card.tier-mini .upg-icon {
+  color: #94a3b8;
+  text-shadow: none;
+}
+
+/* New rarity tiers: Relic & Mythic */
+.upgrade-card.tier-relic {
+  border-color: rgba(255, 159, 104, 0.72);
+  background: linear-gradient(180deg, rgba(44, 24, 18, 0.96), rgba(16, 11, 10, 0.98));
+  box-shadow: 0 0 22px rgba(255, 159, 104, 0.22), inset 0 0 22px rgba(255, 159, 104, 0.1);
+}
+.upgrade-card.tier-relic:hover {
+  border-color: #ffc39d;
+  box-shadow: 0 14px 36px rgba(255, 159, 104, 0.4);
+}
+.upgrade-card.tier-relic .upg-tier,
+.upgrade-card.tier-relic .upg-icon {
+  color: #ff9f68;
+}
+
+.upgrade-card.tier-mythic {
+  border-color: rgba(124, 247, 255, 0.85);
+  background: linear-gradient(180deg, rgba(16, 36, 48, 0.96), rgba(10, 16, 26, 0.98));
+  box-shadow: 0 0 28px rgba(124, 247, 255, 0.3), inset 0 0 24px rgba(255, 225, 138, 0.12);
+}
+.upgrade-card.tier-mythic:hover {
+  border-color: #e2ffff;
+  box-shadow: 0 16px 42px rgba(124, 247, 255, 0.48), inset 0 0 28px rgba(255, 225, 138, 0.2);
+}
+.upgrade-card.tier-mythic .upg-tier,
+.upgrade-card.tier-mythic .upg-icon {
+  color: #7cf7ff;
+}
+
+.version-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  z-index: 40;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(242, 193, 78, 0.85);
+  background: rgba(10, 14, 22, 0.72);
+  border: 1px solid rgba(242, 193, 78, 0.28);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+
+.floor-veil.beyond-veil {
+  background: rgba(248, 250, 252, 0.96);
+}
+.floor-veil.beyond-veil .eyebrow {
+  color: #475569;
+  letter-spacing: 0.34em;
+}
+.floor-veil.beyond-veil .veil-title {
+  color: #0f172a;
+  text-shadow: 0 2px 24px rgba(15, 23, 42, 0.16);
+}
+
+@keyframes beyond-glitch-text {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg); text-shadow: -2px 0 rgba(2, 132, 199, 0.7), 2px 0 rgba(255, 30, 86, 0.7); }
+  12% { transform: translate3d(-4px, 1px, 0) skewX(-6deg); text-shadow: 4px 0 rgba(2, 132, 199, 0.9), -4px 0 rgba(255, 30, 86, 0.9); }
+  20% { transform: translate3d(3px, -1px, 0) skewX(4deg); text-shadow: -3px 0 rgba(255, 30, 86, 0.85), 3px 0 rgba(2, 132, 199, 0.85); }
+  28% { transform: translate3d(0, 0, 0) skewX(0deg); text-shadow: -1px 0 rgba(2, 132, 199, 0.5), 1px 0 rgba(255, 30, 86, 0.5); }
+  58% { transform: translate3d(5px, 0, 0) skewX(-8deg); text-shadow: -5px 0 rgba(2, 132, 199, 0.95), 5px 0 rgba(255, 30, 86, 0.95); }
+  64% { transform: translate3d(-2px, 1px, 0) skewX(2deg); text-shadow: 2px 0 rgba(255, 30, 86, 0.8), -2px 0 rgba(2, 132, 199, 0.8); }
+  74% { transform: translate3d(0, 0, 0) skewX(0deg); text-shadow: -1px 0 rgba(2, 132, 199, 0.5), 1px 0 rgba(255, 30, 86, 0.5); }
+}
+
+.floor-veil.beyond-veil.glitch-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.04) 0px,
+    rgba(15, 23, 42, 0.04) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+}
+
+.floor-veil.beyond-veil.glitch-active .veil-title {
+  animation: beyond-glitch-text 0.42s steps(2, end) infinite;
+}
+
+.floor-veil.beyond-veil.glitch-active .eyebrow {
+  animation: beyond-glitch-text 0.65s steps(2, end) infinite reverse;
+}
+
+/* Inverted UI theme for Beyond Time (Floors 101+) */
+body.is-beyond .hud-badge,
+body.is-beyond .dash-pill,
+body.is-beyond .icon-btn,
+body.is-beyond .timer-frame,
+body.is-beyond .boss-hud,
+body.is-beyond .version-badge {
+  background: rgba(248, 250, 252, 0.88);
+  border-color: rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+}
+
+body.is-beyond .hud-label,
+body.is-beyond .timer-sub,
+body.is-beyond .boss-phase {
+  color: #475569;
+}
+
+body.is-beyond .hud-value,
+body.is-beyond .timer-value,
+body.is-beyond .boss-name,
+body.is-beyond .version-badge {
+  color: #0f172a;
+}
+
+body.is-beyond .gold-val {
+  color: #b45309;
+}
+
+body.is-beyond .teal-val {
+  color: #0f766e;
+}
+
+body.is-beyond .amber-val {
+  color: #c2410c;
+}
+
+body.is-beyond .dash-bar-track,
+body.is-beyond .boss-bar-track {
+  background: rgba(15, 23, 42, 0.14);
+}
+
+body.is-beyond .hud-controls span,
+body.is-beyond .hud-controls kbd {
+  color: #334155;
+}
+
+body.is-beyond .hud-controls kbd {
+  background: rgba(248, 250, 252, 0.9);
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+body.is-beyond .floor-clear-banner {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border-color: #0f172a;
+}
