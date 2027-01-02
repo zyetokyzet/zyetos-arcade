@@ -694,6 +694,24 @@
     );
   }
 
+  function tryFreezeEnemy(e, dur) {
+    if (!e || e.hp <= 0) return false;
+    if (e.isBoss || e.isParallax) {
+      if (state.time >= (e._immunePopAt || 0)) {
+        e._immunePopAt = state.time + 2.2;
+        addPopup(e.x, e.y - e.radius - 12, "FREEZE IMMUNE", "#cbd5e1", 0.72);
+      }
+      return false;
+    }
+    if (state.time < (e._freezeImmuneUntil || 0)) return false;
+    const isSub = !!e.isSubBoss;
+    const actualDur = isSub ? Math.min(0.35, dur * 0.45) : Math.min(0.9, dur);
+    const immuneDur = isSub ? 4.5 : 3.0;
+    e.frozenTime = Math.max(e.frozenTime || 0, actualDur);
+    e._freezeImmuneUntil = state.time + actualDur + immuneDur;
+    return true;
+  }
+
   function spawnParallaxEnemy(x, y, phaseNum, carryHpRatio) {
     const ROMAN_P = ["I", "II", "III", "IV", "V"];
     const ph = Math.max(1, Math.min(5, phaseNum || 1));
@@ -736,8 +754,8 @@
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.gears = [];
     state.popups = []; state.afterimages = []; state.ripples = [];
     state.mines = []; state.lightningArcs = [];
-    state.freezeTime = 0; state.chronoDashBuff = 0;
-    state.parallaxFreezeTime = 0;
+    state.freezeTime = 0; state.freezeCd = 0; state.chronoDashBuff = 0;
+    state.parallaxFreezeTime = 0; state.lastEternalBonusAt = -10;
     state.bufferReady = state.mods.timeBuffer > 0;
     state.beyondSpawnTimer = 1.6;
     state.beyondSpawned = 0;
@@ -1337,8 +1355,8 @@
       spawnPlayerBolt(e.x, e.y, baseA + 0.55, sdmg, 540, 4.2, { isShard: true, noBounce: true, life: 0.7 });
       spawnPlayerBolt(e.x, e.y, baseA - 0.55, sdmg, 540, 4.2, { isShard: true, noBounce: true, life: 0.7 });
     }
-    if (m.chronosSnare > 0 && Math.random() < 0.22 + (m.chronosSnare - 1) * 0.1) {
-      e.frozenTime = Math.max(e.frozenTime || 0, e.isBoss ? 0.22 : 0.65);
+    if (m.chronosSnare > 0 && Math.random() < 0.12 + (m.chronosSnare - 1) * 0.05) {
+      tryFreezeEnemy(e, 0.45);
       e.hp -= finalDmg * 0.35 * m.chronosSnare * boltScale;
     }
     if (m.sunderGear > 0 && state.hitStreak % 5 === 0) {
@@ -1390,8 +1408,11 @@
       audio.playCrit();
       addPopup(e.x, e.y - 16, `${Math.round(finalDmg)}!`, "#ffe18a", 0.55);
       if (m.eternalHand > 0) {
-        e.frozenTime = Math.max(e.frozenTime || 0, e.isBoss ? 0.35 : 1.2);
-        applyTimeDelta(0.6 * m.eternalHand, e.x, e.y - 26);
+        tryFreezeEnemy(e, 0.6);
+        if (state.time - (state.lastEternalBonusAt || -10) >= 0.6) {
+          state.lastEternalBonusAt = state.time;
+          applyTimeDelta(0.25 * m.eternalHand, e.x, e.y - 26);
+        }
       }
       if (m.epochBreaker > 0) {
         const edmg = finalDmg * 0.5 * boltScale;
@@ -1512,13 +1533,17 @@
 
     if (m.frostDash > 0) {
       for (const e of state.enemies) {
-        if (Math.hypot(e.x - p.x, e.y - p.y) < 170) e.slowTime = Math.max(e.slowTime || 0, 2.2);
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 165) {
+          const sDur = (e.isBoss || e.isParallax || e.isSubBoss) ? 0.8 : 1.6;
+          e.slowTime = Math.max(e.slowTime || 0, sDur);
+        }
       }
-      state.ripples.push({ x: p.x, y: p.y, radius: 18, maxRadius: 170, life: 0.35, maxLife: 0.35, color: "#6ec3ff" });
+      state.ripples.push({ x: p.x, y: p.y, radius: 18, maxRadius: 165, life: 0.35, maxLife: 0.35, color: "#6ec3ff" });
     }
 
-    if (m.freezeOnDash > 0 && !state.room.gateOpen) {
+    if (m.freezeOnDash > 0 && !state.room.gateOpen && (state.freezeCd || 0) <= 0) {
       state.freezeTime = Math.max(state.freezeTime, m.freezeOnDash);
+      state.freezeCd = 7.5;
       audio.playFreeze();
       addPopup(p.x, p.y - 26, "TIME FROZEN!", "#8efff0", 0.9);
       state.ripples.push({ x: p.x, y: p.y, radius: 16, maxRadius: 140, life: 0.42, maxLife: 0.42, color: "#8efff0" });
@@ -1808,6 +1833,7 @@
     if (state.lightningArcs.length > 18) state.lightningArcs.splice(0, state.lightningArcs.length - 18);
 
     if (state.freezeTime > 0) state.freezeTime = Math.max(0, state.freezeTime - dt);
+    if (state.freezeCd > 0) state.freezeCd = Math.max(0, state.freezeCd - dt);
     if (state.parallaxFreezeTime > 0) state.parallaxFreezeTime = Math.max(0, state.parallaxFreezeTime - dt);
     if (state.chronoDashBuff > 0) state.chronoDashBuff = Math.max(0, state.chronoDashBuff - dt);
     if (state.activeBeam && state.activeBeam.life > 0) {
@@ -2170,9 +2196,10 @@
       if (e.frozenTime > 0) e.frozenTime = Math.max(0, e.frozenTime - dt);
       if (e.slowTime > 0) e.slowTime = Math.max(0, e.slowTime - dt);
 
-      if (worldFrozen || e.frozenTime > 0) continue;
+      const freezeImmuneBoss = e.isBoss || e.isParallax;
+      if ((worldFrozen && !freezeImmuneBoss) || (!freezeImmuneBoss && e.frozenTime > 0)) continue;
 
-      const slowMult = e.slowTime > 0 ? 0.6 : 1.0;
+      const slowMult = e.slowTime > 0 ? ((freezeImmuneBoss || e.isSubBoss) ? 0.85 : 0.65) : 1.0;
       const spdMult = m.enemySpeedMult * slowMult;
       const effDt = dt * slowMult;
 

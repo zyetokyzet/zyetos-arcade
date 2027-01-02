@@ -31,7 +31,7 @@
     { id: "twin_clockhands", name: "Twin Clockhands", tier: "rare", icon: "⑂", desc: "Fire +1 additional bolt per shot." },
     { id: "piercing_needle", name: "Piercing Needle", tier: "rare", icon: "➹", desc: "Bolts pierce through +1 enemy." },
     { id: "streak_pendulum", name: "Streak Pendulum", tier: "rare", icon: "🔥", desc: "Every 3 kills in a row grants +2.5s." },
-    { id: "frost_escapement", name: "Frost Escapement", tier: "rare", icon: "❄", desc: "Dashing slows nearby foes 40% for 2.2s." },
+    { id: "frost_escapement", name: "Frost Escapement", tier: "rare", icon: "❄", desc: "Dashing slows nearby foes 35% (bosses 15%) for 1.6s." },
     { id: "aftershock_spring", name: "Aftershock Spring", tier: "rare", icon: "✺", desc: "Dashing damages enemies you pass through." },
     { id: "vampiric_chime", name: "Vampiric Chime", tier: "epic", icon: "♪", desc: "Every 10th shot steals +1.0s on hit." },
     { id: "chain_lightning", name: "Arcing Coil", tier: "epic", icon: "↯", desc: "28% chance on hit to zap a nearby foe." },
@@ -45,7 +45,7 @@
     { id: "momentum_engine", name: "Momentum Engine", tier: "epic", icon: "»", desc: "Consecutive hits ramp fire rate up to +45%." },
 
     // ================= LEGENDARY (10) =================
-    { id: "chrono_freeze", name: "Chrono Freeze", tier: "legendary", icon: "⏸", desc: "Dashing freezes time & enemies for 1.5s." },
+    { id: "chrono_freeze", name: "Chrono Freeze", tier: "legendary", icon: "⏸", desc: "Dashing freezes non-bosses 0.9s (7.5s CD)." },
     { id: "hourglass_fan", name: "Hourglass Fan", tier: "legendary", icon: "⧖", desc: "Fire +2 extra bolts in a wide clockwork fan." },
     { id: "infinity_ricochet", name: "Infinity Ricochet", tier: "legendary", icon: "∞", desc: "+3 bounces; each bounce adds +25% dmg." },
     { id: "reapers_chime", name: "Reaper's Chime", tier: "legendary", icon: "☠", desc: "+2.0s per kill & kill shockwave blast." },
@@ -53,7 +53,7 @@
     { id: "zero_point_dash", name: "Zero-Point Dash", tier: "legendary", icon: "◈", desc: "-45% dash CD & drop an explosive time-mine." },
     { id: "gilded_tempest", name: "Gilded Tempest", tier: "legendary", icon: "✹", desc: "Every 4th shot fires an 8-bolt radial nova." },
     { id: "second_wind", name: "Second Wind", tier: "legendary", icon: "↺", desc: "Once per run, hitting 0s rewinds to 22.0s." },
-    { id: "eternal_hand", name: "Eternal Hand", tier: "legendary", icon: "❄", desc: "Crits freeze targets 1.2s and add +0.6s." },
+    { id: "eternal_hand", name: "Eternal Hand", tier: "legendary", icon: "❄", desc: "Crits freeze non-bosses 0.6s (CD) & add +0.25s." },
     { id: "master_clockwork", name: "Master Clockwork", tier: "legendary", icon: "❂", desc: "Kills release 4 piercing clockbolts." },
 
     // ================= CURSED (8) =================
@@ -61,7 +61,7 @@
     { id: "bloody_mainspring", name: "Bloody Mainspring", tier: "cursed", icon: "⚠", desc: "+60% fire rate.", drawback: "Kills grant -1.0s less time." },
     { id: "cursed_pendulum", name: "Cursed Pendulum", tier: "cursed", icon: "⚠", desc: "+2 bolts per shot.", drawback: "-18% move speed." },
     { id: "greeds_cog", name: "Greed's Cog", tier: "cursed", icon: "⚠", desc: "2× gear drops & +35% crit chance.", drawback: "Enemies move +22% faster." },
-    { id: "void_escapement", name: "Void Escapement", tier: "cursed", icon: "⚠", desc: "-50% dash CD & 1.0s freeze on dash.", drawback: "-20% bolt damage." },
+    { id: "void_escapement", name: "Void Escapement", tier: "cursed", icon: "⚠", desc: "-50% dash CD & 0.65s freeze on dash (7.5s CD).", drawback: "-20% bolt damage." },
     { id: "doomsday_dial", name: "Doomsday Dial", tier: "cursed", icon: "⚠", desc: "+95% damage & +2 pierce.", drawback: "Timer drains 25% faster." },
     { id: "shattered_spring", name: "Shattered Spring", tier: "cursed", icon: "⚠", desc: "+32% move speed & +4s clear bonus.", drawback: "Take +35% more time loss when hit." },
     { id: "abyssal_toll", name: "Abyssal Toll", tier: "cursed", icon: "⚠", desc: "+4.5s gained per kill.", drawback: "Immediately lose 12.0s when taken." },
@@ -80,7 +80,7 @@
     { id: "prism_split", name: "Prism Split", tier: "relic", icon: "⑂", desc: "Hits fork into 2 angled shards. Scales with +bolts." },
     { id: "orbiting_cogs", name: "Orbiting Cogs", tier: "relic", icon: "☸", desc: "Brass blades orbit you & slice foes. Scales with +bolts." },
     { id: "sunder_gear", name: "Sunder Gear", tier: "relic", icon: "⊕", desc: "Every 5th hit unleashes a brass shockwave ring. Scales with +bolts." },
-    { id: "chronos_snare", name: "Chronos Snare", tier: "relic", icon: "⛓", desc: "Hits can freeze foes & deal shatter dmg. Scales with +bolts." },
+    { id: "chronos_snare", name: "Chronos Snare", tier: "relic", icon: "⛓", desc: "Hits can briefly freeze non-bosses & deal shatter dmg." },
     { id: "aether_capacitor", name: "Aether Capacitor", tier: "relic", icon: "⚡", desc: "Dashing arcs lightning to 4 nearby foes. Scales with +bolts." },
     { id: "pendulum_ward", name: "Pendulum Ward", tier: "relic", icon: "⛨", desc: "Every 12 kills restores Time Buffer shield & +1.5s." },
     { id: "chrono_beam", name: "Chrono Beam", tier: "mythic", icon: "═", desc: "Converts shots into a piercing beam. Scales with +bolts." },
@@ -419,7 +419,7 @@
       chronoDash: c("chrono_dash"),
       timeBuffer: c("time_buffer"),
       momentumEngine: c("momentum_engine"),
-      freezeOnDash: Math.min(3.0, c("chrono_freeze") * 1.5 + c("void_escapement") * 1.0),
+      freezeOnDash: Math.min(1.2, c("chrono_freeze") * 0.9 + c("void_escapement") * 0.65),
       reapersShock: Math.min(4, c("reapers_chime")),
       zeroPointMine: c("zero_point_dash"),
       gildedTempest: c("gilded_tempest"),
