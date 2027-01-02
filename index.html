@@ -1834,9 +1834,6 @@
           <button id="btn-toggle-sfx" class="btn-ghost" type="button" title="Toggle UI sound effects">
             <span id="sfx-label">SFX</span>
           </button>
-          <button id="btn-toggle-mobile" class="btn-ghost" type="button" title="Show or hide mobile compatibility badges">
-            <span id="mobile-label">Mobile</span>
-          </button>
           <button id="btn-toggle-crt" class="btn-ghost" type="button" title="Toggle CRT scanlines">
             <span>CRT</span>
           </button>
@@ -2301,10 +2298,22 @@
       return list;
     }
 
+    function isPhoneUser() {
+      const ua = navigator.userAgent || "";
+      const phoneUa = /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|Opera Mini|IEMobile/i.test(ua);
+      const touchCoarse = navigator.maxTouchPoints > 0 && window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      const smallViewport = window.matchMedia ? window.matchMedia("(max-width: 900px)").matches : window.innerWidth <= 900;
+      return phoneUa || (touchCoarse && smallViewport);
+    }
+
+    function isBlockedOnPhone(g) {
+      return isPhoneUser() && g.mobileCompat === "none";
+    }
+
     function renderContinueBar() {
       const lastId = hubMeta.lastGame;
       const g = lastId ? GAME_MAP[lastId] : null;
-      if (!g || offlineGames.has(g.id)) {
+      if (!g || offlineGames.has(g.id) || isBlockedOnPhone(g)) {
         continueBar.classList.add("hidden");
         return;
       }
@@ -2355,16 +2364,19 @@
           const keyNum = origIdx >= 0 && origIdx < 9 ? String(origIdx + 1) : "";
           const isFav = hubMeta.favorites.includes(g.id);
           const isOff = offlineGames.has(g.id);
+          const phoneBlocked = isBlockedOnPhone(g);
+          const isDisabled = isOff || phoneBlocked;
           const dur = formatDuration(hubMeta.playtime[g.id]);
           const ago = formatAgo(hubMeta.lastPlayed[g.id]);
           const playMeta = [dur ? `${dur} played` : "", ago ? `last ${ago}` : ""].filter(Boolean).join(" · ");
           const compat = MOBILE_META[g.mobileCompat] || MOBILE_META.none;
+          const playLabel = isOff ? "Offline" : (phoneBlocked ? "Desktop only" : "Play");
           return `
-            <article class="game-card ${isFav ? "is-fav" : ""} ${isOff ? "is-offline" : ""}" data-game="${g.id}" style="--accent:${g.accent}">
+            <article class="game-card ${isFav ? "is-fav" : ""} ${isDisabled ? "is-offline" : ""}" data-game="${g.id}" style="--accent:${g.accent}">
               <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" data-fav="${g.id}" title="${isFav ? "Unfavorite" : "Favorite"}" aria-label="${isFav ? "Remove from favorites" : "Add to favorites"}">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="${isFav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               </button>
-              <div class="poster-wrap" data-launch="${g.id}" title="Play ${g.title}">
+              <div class="poster-wrap" ${isDisabled ? "" : `data-launch="${g.id}"`} title="${phoneBlocked ? `${g.title} is desktop only` : `Play ${g.title}`}">
                 <img class="poster-img" src="${g.cover || g.banner}" alt="${g.title} cover" loading="lazy" />
                 ${keyNum ? `<span class="poster-key" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
                 ${g.version ? `<span class="poster-ver" data-ver="${g.id}">${g.version}</span>` : ""}
@@ -2401,20 +2413,20 @@
                     ${playMeta ? `<span class="playtime-tag">${playMeta}</span>` : ""}
                   </div>
                   <div class="card-actions">
-                    <button class="btn-play" type="button" data-launch="${g.id}" ${isOff ? "disabled" : ""}>
+                    <button class="btn-play" type="button" data-launch="${g.id}" ${isDisabled ? "disabled" : ""}>
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                      <span>${isOff ? "Offline" : "Play"}</span>
+                      <span>${playLabel}</span>
                     </button>
                     <button class="btn-card-save" type="button" data-save-game="${g.id}" title="Manage ${g.title} save file" aria-label="Manage ${g.title} save file">
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
                       </svg>
                     </button>
-                    <a class="btn-pop" href="${g.url}" target="_blank" rel="noopener" title="Open ${g.title} in its own tab" aria-label="Open ${g.title} in a new tab">
+                    ${phoneBlocked ? "" : `<a class="btn-pop" href="${g.url}" target="_blank" rel="noopener" title="Open ${g.title} in its own tab" aria-label="Open ${g.title} in a new tab">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
                       </svg>
-                    </a>
+                    </a>`}
                   </div>
                 </div>
                 ${g.lastUpdated ? `<div class="poster-updated">Last Updated: <strong>${g.lastUpdated}</strong></div>` : ""}
@@ -3296,23 +3308,13 @@
       }
     });
 
-    // Mobile compatibility badge toggle (saved in localStorage)
-    const btnToggleMobile = document.getElementById("btn-toggle-mobile");
-    const mobileLabel = document.getElementById("mobile-label");
-    let showMobileBadges = localStorage.getItem("zyeto_hub_mobile_badges") !== "off";
-
-    function applyMobileUi() {
-      document.body.classList.toggle("hide-mobile-badges", !showMobileBadges);
-      btnToggleMobile.style.color = showMobileBadges ? "var(--neon-main)" : "var(--dim)";
-      btnToggleMobile.style.borderColor = showMobileBadges ? "rgba(0, 229, 207, 0.35)" : "var(--line-hi)";
-      mobileLabel.textContent = showMobileBadges ? "Mobile" : "Mobile off";
-    }
-
-    btnToggleMobile.addEventListener("click", () => {
-      showMobileBadges = !showMobileBadges;
-      try { localStorage.setItem("zyeto_hub_mobile_badges", showMobileBadges ? "on" : "off"); } catch {}
-      applyMobileUi();
-    });
+    // Guard launchGame on phones for games without mobile compatibility
+    const _origLaunchGamePhoneGuard = launchGame;
+    launchGame = function (id, updateHash = true) {
+      const g = GAME_MAP[id];
+      if (g && isBlockedOnPhone(g)) return;
+      return _origLaunchGamePhoneGuard(id, updateHash);
+    };
 
     // Pause lobby music when switching tabs or switching to another app
     function handleWindowAway() {
@@ -3331,8 +3333,10 @@
     });
     window.addEventListener("blur", handleWindowAway);
     window.addEventListener("focus", handleWindowBack);
+    window.addEventListener("resize", () => {
+      if (!activeGame) renderLibrary();
+    });
 
-    applyMobileUi();
     applyBgmUi();
     applySfxUi();
     applyScanlines();
