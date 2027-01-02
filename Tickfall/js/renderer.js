@@ -122,7 +122,7 @@
       vig.addColorStop(1, lowPulse > 0 ? `rgba(${Math.round(110 + lowPulse * 240)}, 14, 22, ${0.68 + lowPulse * 0.5})` : "rgba(4,6,10,0.68)");
       ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
 
-      if (started && !gameOver && !state.paused && !state.isTouch) {
+      if (started && !gameOver && !state.paused && state.lastInputMode !== "touch") {
         this.drawReticle(ctx, mouseScreen.x, mouseScreen.y, time, player.dashCooldown <= 0);
       }
     }

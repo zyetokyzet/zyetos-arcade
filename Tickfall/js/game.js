@@ -24,9 +24,7 @@
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   const launchedProperly = params.get("launcher") === "tickfall" || isStandalone;
   const detectTouch = () =>
-    "ontouchstart" in window ||
-    navigator.maxTouchPoints > 0 ||
-    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 
   const lockOverlay = document.getElementById("lock-overlay");
   const menuOverlay = document.getElementById("menu-overlay");
@@ -178,6 +176,7 @@
     flashAlpha: 0, hitStop: 0, settings: { shake: true, vignette: true },
     keys: new Set(), mouseDown: false,
     isTouch: detectTouch(),
+    lastInputMode: detectTouch() ? "touch" : "mouse",
     touchMove: { id: null, ox: 0, oy: 0, dx: 0, dy: 0, active: false },
     touchAim: { id: null, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0, active: false },
     mouseScreen: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
@@ -1134,8 +1133,13 @@
   muteBtn.addEventListener("click", toggleMute);
 
   window.addEventListener("resize", () => renderer.resize());
-  window.addEventListener("mousemove", (e) => { state.mouseScreen.x = e.clientX; state.mouseScreen.y = e.clientY; });
+  window.addEventListener("mousemove", (e) => {
+    state.mouseScreen.x = e.clientX;
+    state.mouseScreen.y = e.clientY;
+    state.lastInputMode = "mouse";
+  });
   window.addEventListener("mousedown", (e) => {
+    state.lastInputMode = "mouse";
     if (e.button === 0 && state.started && !state.paused && !state.gameOver && !state.transitioning && !state.draftOpen && !state.buildOpen && !state.shopOpen && !state.workshopOpen) {
       audio.unlock(); state.mouseDown = true;
     }
@@ -1203,6 +1207,7 @@
       state.isTouch = true;
       document.body.classList.add("is-touch");
     }
+    state.lastInputMode = "touch";
     audio.unlock();
   }
   window.addEventListener("touchstart", enableTouchMode, { once: true, passive: true });
@@ -1384,7 +1389,7 @@
     if (state.touchAim.active && state.touchAim.mag > 0.14) {
       p.angle = Math.atan2(state.touchAim.dy, state.touchAim.dx);
       if (p.fireTimer <= 0) fireBullet();
-    } else if (!state.isTouch) {
+    } else if (state.mouseDown || state.lastInputMode === "mouse") {
       const wmx = (state.mouseScreen.x - renderer.width * 0.5) / viewScale + state.camera.x;
       const wmy = (state.mouseScreen.y - renderer.height * 0.5) / viewScale + state.camera.y;
       p.angle = Math.atan2(wmy - p.y, wmx - p.x);
