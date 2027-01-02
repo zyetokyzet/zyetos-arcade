@@ -1687,6 +1687,100 @@
       color: var(--dim);
     }
 
+    /* Mobile compatibility & Last Updated badges */
+    .compat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      padding: 2px 7px;
+      border-radius: 5px;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+
+    .compat-full {
+      color: #4ef0c6;
+      background: rgba(0, 229, 207, 0.14);
+      border: 1px solid rgba(0, 229, 207, 0.45);
+    }
+
+    .compat-partial {
+      color: #ffd36b;
+      background: rgba(255, 200, 61, 0.14);
+      border: 1px solid rgba(255, 200, 61, 0.45);
+    }
+
+    .compat-none {
+      color: #ff9c8f;
+      background: rgba(255, 86, 86, 0.12);
+      border: 1px solid rgba(255, 86, 86, 0.38);
+    }
+
+    .poster-compat {
+      display: none;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .poster-compat {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 2;
+      display: inline-flex;
+      background-color: rgba(5, 6, 8, 0.84);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    body.hide-mobile-badges .compat-pill {
+      display: none !important;
+    }
+
+    .updated-line {
+      font-size: 11px;
+      color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .updated-line strong {
+      color: #9fb0c8;
+      font-weight: 600;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .card-meta-row {
+      display: none;
+    }
+
+    .poster-updated {
+      display: none;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .poster-updated {
+      display: block;
+      padding: 0 10px 7px;
+      background: #0a0c11;
+      font-size: 10.5px;
+      color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .poster-updated strong {
+      color: #9fb0c8;
+      font-weight: 600;
+    }
+
     @media (max-width: 780px) {
       .bar-center, .bar-label, .brand-sub, .library-note { display: none; }
       #hub-view { padding: 14px 16px 24px; }
@@ -1739,6 +1833,9 @@
           </button>
           <button id="btn-toggle-sfx" class="btn-ghost" type="button" title="Toggle UI sound effects">
             <span id="sfx-label">SFX</span>
+          </button>
+          <button id="btn-toggle-mobile" class="btn-ghost" type="button" title="Show or hide mobile compatibility badges">
+            <span id="mobile-label">Mobile</span>
           </button>
           <button id="btn-toggle-crt" class="btn-ghost" type="button" title="Toggle CRT scanlines">
             <span>CRT</span>
@@ -1919,11 +2016,19 @@
   <script>
     const HUB_VERSION = "v2.4";
     // Add future games here — cards, switcher pills, shortcuts, and save export update automatically.
+    const MOBILE_META = {
+      full: { label: "Mobile ready", cls: "compat-full", title: "Full phone & touch compatibility" },
+      partial: { label: "Semi-mobile", cls: "compat-partial", title: "Partial phone compatibility" },
+      none: { label: "Desktop only", cls: "compat-none", title: "No phone compatibility yet" }
+    };
+
     const LIBRARY = [
       {
         id: "emberguard",
         title: "Emberguard",
         version: "v1.0",
+        mobileCompat: "none",
+        lastUpdated: "Jan 1, 2027",
         tagline: "Act I — The Last Coal",
         genre: "Action RPG",
         accent: "#ff6b2b",
@@ -1954,6 +2059,8 @@
         id: "last-lantern",
         title: "Last Lantern",
         version: "v1.0",
+        mobileCompat: "partial",
+        lastUpdated: "Jan 1, 2027",
         tagline: "Borrowed Light",
         genre: "Roguelike",
         accent: "#ffc83d",
@@ -1973,6 +2080,8 @@
         title: "Tickfall",
         version: "v30",
         versionProbe: true,
+        mobileCompat: "full",
+        lastUpdated: "Jan 2, 2027",
         tagline: "The Endless Deadline",
         genre: "Clockwork Action",
         accent: "#00e5cf",
@@ -1994,6 +2103,8 @@
         id: "crownfront",
         title: "Crownfront",
         version: "v1.0.0",
+        mobileCompat: "partial",
+        lastUpdated: "Jan 1, 2027",
         tagline: "Royal Company",
         genre: "Tactical Chess RPG",
         accent: "#ff2e63",
@@ -2247,6 +2358,7 @@
           const dur = formatDuration(hubMeta.playtime[g.id]);
           const ago = formatAgo(hubMeta.lastPlayed[g.id]);
           const playMeta = [dur ? `${dur} played` : "", ago ? `last ${ago}` : ""].filter(Boolean).join(" · ");
+          const compat = MOBILE_META[g.mobileCompat] || MOBILE_META.none;
           return `
             <article class="game-card ${isFav ? "is-fav" : ""} ${isOff ? "is-offline" : ""}" data-game="${g.id}" style="--accent:${g.accent}">
               <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" data-fav="${g.id}" title="${isFav ? "Unfavorite" : "Favorite"}" aria-label="${isFav ? "Remove from favorites" : "Add to favorites"}">
@@ -2256,6 +2368,7 @@
                 <img class="poster-img" src="${g.cover || g.banner}" alt="${g.title} cover" loading="lazy" />
                 ${keyNum ? `<span class="poster-key" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
                 ${g.version ? `<span class="poster-ver" data-ver="${g.id}">${g.version}</span>` : ""}
+                <span class="compat-pill poster-compat ${compat.cls}" title="${compat.title}">${compat.label}</span>
               </div>
               <div class="card-banner">
                 <img class="banner-img" src="${g.banner}" alt="" loading="lazy" />
@@ -2273,6 +2386,10 @@
                 <div class="card-head">
                   <h2 class="card-title">${g.title}${g.version ? `<span class="ver-pill" data-ver="${g.id}">${g.version}</span>` : ""}</h2>
                   <span class="card-tagline">${g.tagline}</span>
+                </div>
+                <div class="card-meta-row">
+                  <span class="compat-pill ${compat.cls}" title="${compat.title}">${compat.label}</span>
+                  ${g.lastUpdated ? `<span class="updated-line">Last Updated: <strong>${g.lastUpdated}</strong></span>` : ""}
                 </div>
                 <p class="card-desc">${g.description}</p>
                 <div class="card-foot">
@@ -2300,6 +2417,7 @@
                     </a>
                   </div>
                 </div>
+                ${g.lastUpdated ? `<div class="poster-updated">Last Updated: <strong>${g.lastUpdated}</strong></div>` : ""}
               </div>
             </article>
           `;
@@ -3178,6 +3296,43 @@
       }
     });
 
+    // Mobile compatibility badge toggle (saved in localStorage)
+    const btnToggleMobile = document.getElementById("btn-toggle-mobile");
+    const mobileLabel = document.getElementById("mobile-label");
+    let showMobileBadges = localStorage.getItem("zyeto_hub_mobile_badges") !== "off";
+
+    function applyMobileUi() {
+      document.body.classList.toggle("hide-mobile-badges", !showMobileBadges);
+      btnToggleMobile.style.color = showMobileBadges ? "var(--neon-main)" : "var(--dim)";
+      btnToggleMobile.style.borderColor = showMobileBadges ? "rgba(0, 229, 207, 0.35)" : "var(--line-hi)";
+      mobileLabel.textContent = showMobileBadges ? "Mobile" : "Mobile off";
+    }
+
+    btnToggleMobile.addEventListener("click", () => {
+      showMobileBadges = !showMobileBadges;
+      try { localStorage.setItem("zyeto_hub_mobile_badges", showMobileBadges ? "on" : "off"); } catch {}
+      applyMobileUi();
+    });
+
+    // Pause lobby music when switching tabs or switching to another app
+    function handleWindowAway() {
+      BGM.pause();
+    }
+
+    function handleWindowBack() {
+      if (!document.hidden && document.hasFocus() && splashDone && !activeGame && BGM.isEnabled()) {
+        BGM.start();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) handleWindowAway();
+      else handleWindowBack();
+    });
+    window.addEventListener("blur", handleWindowAway);
+    window.addEventListener("focus", handleWindowBack);
+
+    applyMobileUi();
     applyBgmUi();
     applySfxUi();
     applyScanlines();
