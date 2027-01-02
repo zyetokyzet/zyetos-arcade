@@ -1817,7 +1817,7 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <div class="brand-title">Zyeto's Arcade</div>
-              <span id="hub-version-badge" class="hub-ver-badge">v2.5</span>
+              <span id="hub-version-badge" class="hub-ver-badge">v3.0</span>
             </div>
             <div id="origin-label" class="brand-sub">local library</div>
           </div>
@@ -1926,9 +1926,9 @@
 
       <div class="save-section">
         <h3>Per-game saves</h3>
-        <p>Importing a file here only applies keys belonging to that game and ignores everything else.</p>
+        <p>Exports are encrypted as <code>.zsave</code> files to prevent tampering. Importing only applies keys belonging to that game.</p>
         <div id="vault-list" class="vault-list"></div>
-        <input id="vault-file-input" type="file" accept=".json,application/json" hidden />
+        <input id="vault-file-input" type="file" accept=".zsave,.txt,text/plain" hidden />
       </div>
 
       <hr class="modal-divider" />
@@ -1946,21 +1946,21 @@
 
         <div class="save-section">
           <h3>2. Bulk import into this hub</h3>
-          <p>Paste a full backup JSON below or load a saved <code>.json</code> file.</p>
-          <textarea id="import-textarea" class="save-textarea" placeholder='{"game_save_key":"..."}'></textarea>
+          <p>Paste an encrypted save code (<code>ZAS1.&hellip;</code>) below or load a <code>.zsave</code> file.</p>
+          <textarea id="import-textarea" class="save-textarea" placeholder="ZAS1...."></textarea>
           <div class="save-row">
-            <button id="btn-import-json" class="modal-btn primary" type="button">Import JSON</button>
-            <button id="btn-import-file" class="modal-btn" type="button">Load .json file</button>
-            <input id="import-file-input" type="file" accept=".json,application/json" hidden />
+            <button id="btn-import-json" class="modal-btn primary" type="button">Import save</button>
+            <button id="btn-import-file" class="modal-btn" type="button">Load .zsave file</button>
+            <input id="import-file-input" type="file" accept=".zsave,.txt,text/plain" hidden />
           </div>
         </div>
 
         <div class="save-section">
           <h3>3. Back up everything</h3>
-          <p>Export all game saves stored on this origin into one JSON file.</p>
+          <p>Export all game saves stored on this origin into one encrypted <code>.zsave</code> file.</p>
           <div class="save-row">
-            <button id="btn-export-file" class="modal-btn" type="button">Download all (.json)</button>
-            <button id="btn-copy-hub-json" class="modal-btn" type="button">Copy all JSON</button>
+            <button id="btn-export-file" class="modal-btn" type="button">Download all (.zsave)</button>
+            <button id="btn-copy-hub-json" class="modal-btn" type="button">Copy encrypted code</button>
           </div>
         </div>
       </details>
@@ -2011,7 +2011,7 @@
   </section>
 
   <script>
-    const HUB_VERSION = "v2.5";
+    const HUB_VERSION = "v3.0";
     // Add future games here — cards, switcher pills, shortcuts, and save export update automatically.
     const MOBILE_META = {
       full: { label: "Mobile ready", cls: "compat-full", title: "Full phone & touch compatibility" },
@@ -2210,12 +2210,70 @@
 
     let hubMeta = loadMeta();
 
-    const snippetText = `copy(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>/^(${PREFIX_PATTERN})/.test(k)).map(k=>[k,localStorage.getItem(k)]))))`;
+    const SAVE_SEAL_PREFIX = "ZAS1.";
+    const SAVE_SEAL_PARTS = [90, 121, 101, 116, 111, 65, 114, 99, 97, 100, 101, 58, 83, 97, 118, 101, 86, 97, 117, 108, 116, 58, 118, 49, 58, 55, 102, 51, 97, 57, 99];
+
+    function b64UrlEncode(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function b64UrlDecode(str) {
+      const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+      const bin = atob(padded);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function getSaveCryptoKey() {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Save encryption requires http://localhost or https:// (such as GitHub Pages).");
+      }
+      const raw = new Uint8Array(SAVE_SEAL_PARTS);
+      const hash = await crypto.subtle.digest("SHA-256", raw);
+      return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+
+    async function encryptSavePayload(obj) {
+      const key = await getSaveCryptoKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const plaintext = new TextEncoder().encode(JSON.stringify(obj));
+      const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext));
+      return `${SAVE_SEAL_PREFIX}${b64UrlEncode(iv)}.${b64UrlEncode(cipher)}`;
+    }
+
+    async function decryptSavePayload(rawText) {
+      const trimmed = (rawText || "").trim();
+      if (!trimmed.startsWith(SAVE_SEAL_PREFIX)) {
+        throw new Error("Invalid save format. Only encrypted .zsave backups (ZAS1...) can be imported.");
+      }
+      const parts = trimmed.slice(SAVE_SEAL_PREFIX.length).split(".");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        throw new Error("Save file is corrupted or incomplete.");
+      }
+      const key = await getSaveCryptoKey();
+      const iv = b64UrlDecode(parts[0]);
+      const cipher = b64UrlDecode(parts[1]);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+      const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Decrypted save data is invalid.");
+      }
+      return parsed;
+    }
+
+    function makeEncryptedSnippet(regexSource) {
+      return `(async()=>{const d=Object.fromEntries(Object.keys(localStorage).filter(k=>/${regexSource}/.test(k)).map(k=>[k,localStorage.getItem(k)]));const h=await crypto.subtle.digest("SHA-256",new Uint8Array(${JSON.stringify(SAVE_SEAL_PARTS)}));const key=await crypto.subtle.importKey("raw",h,{name:"AES-GCM"},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(d))));const e=u=>btoa(String.fromCharCode(...u)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");copy("${SAVE_SEAL_PREFIX}"+e(iv)+"."+e(c));console.log("Encrypted save copied!");})()`;
+    }
+
+    const snippetText = makeEncryptedSnippet(`^(${PREFIX_PATTERN})`);
     exportSnippet.textContent = snippetText;
 
     function gameSnippet(g) {
       const escaped = g.savePrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      return `copy(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>/^${escaped}/.test(k)).map(k=>[k,localStorage.getItem(k)]))))`;
+      return makeEncryptedSnippet(`^${escaped}`);
     }
 
     if (window.location.protocol === "file:") {
@@ -2556,12 +2614,17 @@
       return keys.length;
     }
 
-    function importGameSavesFromText(g, text) {
+    async function importGameSavesFromText(g, text) {
       const trimmed = (text || "").trim();
-      if (!trimmed) return setFeedback(`Paste ${g.title} save JSON first.`, true);
-      const parsed = safeParseJSON(trimmed);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return setFeedback("Invalid JSON object.", true);
+      if (!trimmed) return setFeedback(`Paste an encrypted ${g.title} save code first.`, true);
+      let parsed;
+      try {
+        parsed = await decryptSavePayload(trimmed);
+      } catch (err) {
+        const msg = err && err.name === "OperationError"
+          ? "Save file was modified or corrupted and cannot be imported."
+          : (err && err.message) || "Invalid encrypted save file.";
+        return setFeedback(msg, true);
       }
       let count = 0;
       let skipped = 0;
@@ -2605,7 +2668,7 @@
                 </div>
               </div>
               <div class="vault-actions">
-                <button class="vault-btn accent" type="button" data-vault-import="${g.id}" title="Load a .json save file only for ${g.title}">Import .json</button>
+                <button class="vault-btn accent" type="button" data-vault-import="${g.id}" title="Load an encrypted .zsave file only for ${g.title}">Import .zsave</button>
                 <button class="vault-btn" type="button" data-vault-paste-toggle="${g.id}">Paste</button>
                 <button class="vault-btn" type="button" data-vault-export="${g.id}" ${keyCount === 0 ? "disabled" : ""}>Export</button>
                 <button class="vault-btn" type="button" data-vault-cmd="${g.id}" title="Copy F12 console command only for ${g.title}">Cmd</button>
@@ -2613,7 +2676,7 @@
               </div>
             </div>
             <div class="vault-paste hidden" data-vault-paste-box="${g.id}">
-              <textarea placeholder='Paste ${g.title} save JSON (only "${g.savePrefix}*" keys will be applied)...'></textarea>
+              <textarea placeholder="Paste encrypted ${g.title} save code (ZAS1...)..."></textarea>
               <div class="save-row">
                 <button class="vault-btn accent" type="button" data-vault-apply="${g.id}">Apply ${g.title} save</button>
               </div>
@@ -2651,20 +2714,25 @@
       });
 
       vaultList.querySelectorAll("[data-vault-export]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           const g = GAME_MAP[btn.dataset.vaultExport];
           if (!g) return;
           const data = collectGameSaves(g);
           const count = Object.keys(data).length;
           if (!count) return setFeedback(`No ${g.title} saves to export yet.`, true);
-          const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${g.id}-save.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          setFeedback(`Exported ${count} ${g.title} save ${count === 1 ? "entry" : "entries"} to ${g.id}-save.json.`);
+          try {
+            const sealed = await encryptSavePayload(data);
+            const blob = new Blob([sealed], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${g.id}-save.zsave`;
+            a.click();
+            URL.revokeObjectURL(url);
+            setFeedback(`Exported encrypted ${g.title} save (${count} ${count === 1 ? "entry" : "entries"}) to ${g.id}-save.zsave.`);
+          } catch (err) {
+            setFeedback((err && err.message) || "Could not encrypt save file.", true);
+          }
         });
       });
 
@@ -2720,12 +2788,17 @@
       }
     }
 
-    function importSavesFromText(text) {
-      const trimmed = text.trim();
-      if (!trimmed) return setFeedback("Paste save JSON first.", true);
-      const parsed = safeParseJSON(trimmed);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return setFeedback("Invalid JSON object.", true);
+    async function importSavesFromText(text) {
+      const trimmed = (text || "").trim();
+      if (!trimmed) return setFeedback("Paste an encrypted save code first.", true);
+      let parsed;
+      try {
+        parsed = await decryptSavePayload(trimmed);
+      } catch (err) {
+        const msg = err && err.name === "OperationError"
+          ? "Save file was modified or corrupted and cannot be imported."
+          : (err && err.message) || "Invalid encrypted save file.";
+        return setFeedback(msg, true);
       }
       let count = 0;
       for (const [k, v] of Object.entries(parsed)) {
@@ -2877,18 +2950,23 @@
       importFileInput.value = "";
     });
 
-    btnExportFile.addEventListener("click", () => {
+    btnExportFile.addEventListener("click", async () => {
       const saves = collectSaves();
       const count = Object.keys(saves).length;
       if (!count) return setFeedback("No saves to export yet.", true);
-      const blob = new Blob([JSON.stringify(saves, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "zyeto-arcade-saves.json";
-      a.click();
-      URL.revokeObjectURL(url);
-      setFeedback(`Exported ${count} save ${count === 1 ? "entry" : "entries"}.`);
+      try {
+        const sealed = await encryptSavePayload(saves);
+        const blob = new Blob([sealed], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "zyeto-arcade-saves.zsave";
+        a.click();
+        URL.revokeObjectURL(url);
+        setFeedback(`Exported encrypted backup (${count} save ${count === 1 ? "entry" : "entries"}) to zyeto-arcade-saves.zsave.`);
+      } catch (err) {
+        setFeedback((err && err.message) || "Could not encrypt save file.", true);
+      }
     });
 
     btnCopyHubJson.addEventListener("click", async () => {
@@ -2896,10 +2974,11 @@
       const count = Object.keys(saves).length;
       if (!count) return setFeedback("No saves to copy yet.", true);
       try {
-        await navigator.clipboard.writeText(JSON.stringify(saves));
-        setFeedback(`Copied ${count} save ${count === 1 ? "entry" : "entries"}.`);
-      } catch {
-        setFeedback("Clipboard blocked — use Download all.", true);
+        const sealed = await encryptSavePayload(saves);
+        await navigator.clipboard.writeText(sealed);
+        setFeedback(`Copied encrypted save code (${count} ${count === 1 ? "entry" : "entries"}).`);
+      } catch (err) {
+        setFeedback((err && err.message) || "Clipboard blocked — use Download all.", true);
       }
     });
 
