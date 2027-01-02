@@ -1817,7 +1817,7 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <div class="brand-title">Zyeto's Arcade</div>
-              <span id="hub-version-badge" class="hub-ver-badge">v3.0</span>
+              <span id="hub-version-badge" class="hub-ver-badge">v3.1</span>
             </div>
             <div id="origin-label" class="brand-sub">local library</div>
           </div>
@@ -2011,7 +2011,7 @@
   </section>
 
   <script>
-    const HUB_VERSION = "v3.0";
+    const HUB_VERSION = "v3.1";
     // Add future games here — cards, switcher pills, shortcuts, and save export update automatically.
     const MOBILE_META = {
       full: { label: "Mobile ready", cls: "compat-full", title: "Full phone & touch compatibility" },
@@ -2637,6 +2637,16 @@
         count++;
       }
       if (!count) {
+        const keys = Object.keys(parsed);
+        const otherGames = LIBRARY
+          .filter((other) => other.id !== g.id && keys.some((k) => k.startsWith(other.savePrefix)))
+          .map((other) => other.title);
+        if (otherGames.length === 1) {
+          return setFeedback(`Hey there, this is a ${otherGames[0]} save! Make sure to load a "${g.title}" save here instead.`, true);
+        }
+        if (otherGames.length > 1) {
+          return setFeedback(`Hey there, this is a save for ${otherGames.join(", ")}! Make sure to load a "${g.title}" save here (or use All-games backup below).`, true);
+        }
         return setFeedback(`No ${g.title} save keys (prefix "${g.savePrefix}") found in that file.`, true);
       }
       refreshSaveBadges();
