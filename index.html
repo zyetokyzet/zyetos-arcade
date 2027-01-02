@@ -1121,9 +1121,386 @@
       background: #000;
     }
 
+    /* Search / Filter / Sort Controls */
+    .hub-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hub-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .hub-search-wrap svg {
+      position: absolute;
+      left: 9px;
+      color: var(--dim);
+      pointer-events: none;
+    }
+
+    .hub-search {
+      height: 34px;
+      width: 170px;
+      padding: 0 10px 0 30px;
+      border-radius: 9px;
+      border: 1px solid var(--line-hi);
+      background: #0b0e14;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      transition: width 0.18s ease, border-color 0.15s ease;
+    }
+
+    .hub-search:focus {
+      width: 210px;
+      border-color: var(--neon-main);
+    }
+
+    .hub-search::placeholder { color: var(--dim); }
+
+    .hub-select {
+      height: 34px;
+      padding: 0 26px 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line-hi);
+      background: #0b0e14;
+      color: #d6dfee;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .hub-select:focus { border-color: var(--neon-main); }
+
+    /* Continue Playing Strip */
+    .continue-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent, var(--neon-main)) 14%, #0a0d13), #0a0d13 65%);
+      border: 1px solid color-mix(in srgb, var(--accent, var(--neon-main)) 40%, var(--line));
+    }
+
+    .continue-bar.hidden { display: none; }
+
+    .continue-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .continue-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid color-mix(in srgb, var(--accent, var(--neon-main)) 60%, transparent);
+      flex-shrink: 0;
+    }
+
+    .continue-meta { min-width: 0; }
+
+    .continue-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent, var(--neon-main));
+    }
+
+    .continue-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .continue-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .continue-btn {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--accent, var(--neon-main));
+      color: #050608;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .continue-btn:hover { filter: brightness(1.1); }
+    .continue-btn:active { transform: scale(0.97); }
+
+    /* Favorite Star Button on Cards */
+    .fav-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(5, 6, 8, 0.78);
+      color: #8f9bb0;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .fav-btn:hover {
+      color: #ffc83d;
+      border-color: rgba(255, 200, 61, 0.6);
+      transform: scale(1.06);
+    }
+
+    .fav-btn.is-fav {
+      color: #ffc83d;
+      border-color: rgba(255, 200, 61, 0.7);
+      background: rgba(255, 200, 61, 0.14);
+    }
+
+    .game-card.is-fav {
+      border-color: color-mix(in srgb, #ffc83d 45%, var(--line-hi));
+    }
+
+    .btn-card-save {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: #121620;
+      border: 1px solid var(--line-hi);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-card-save:hover {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: #191f2c;
+    }
+
+    .games-grid.view-list .btn-card-save,
+    .games-grid.view-detailed .btn-card-save {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+
+    .playtime-tag {
+      font-size: 11px;
+      color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .playtime-tag {
+      display: none;
+    }
+
+    /* Empty filter state */
+    .empty-library {
+      padding: 46px 20px;
+      text-align: center;
+      border: 1px dashed var(--line-hi);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 13.5px;
+      grid-column: 1 / -1;
+    }
+
+    .empty-library button {
+      margin-top: 12px;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 7px;
+      border: 1px solid var(--line-hi);
+      background: #131822;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Scanline toggle off */
+    body.no-scanlines .bg-noise { display: none; }
+
+    /* Per-Game Save Vault */
+    .vault-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .vault-item {
+      border-radius: 10px;
+      border: 1px solid var(--line-hi);
+      background: #0a0d14;
+      padding: 11px 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .vault-item.highlighted {
+      border-color: var(--accent, var(--neon-main));
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, var(--neon-main)) 40%, transparent), 0 0 22px -10px var(--accent, var(--neon-main));
+    }
+
+    .vault-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .vault-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .vault-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid color-mix(in srgb, var(--accent, var(--neon-main)) 55%, transparent);
+      flex-shrink: 0;
+    }
+
+    .vault-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .vault-status {
+      font-size: 11.5px;
+      color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .vault-status.has-save { color: var(--accent, var(--neon-main)); }
+
+    .vault-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .vault-btn {
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-hi);
+      background: #141a26;
+      color: #dce4f2;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .vault-btn:hover { background: #1c2435; color: #fff; }
+
+    .vault-btn.accent {
+      background: color-mix(in srgb, var(--accent, var(--neon-main)) 18%, #10141e);
+      border-color: color-mix(in srgb, var(--accent, var(--neon-main)) 55%, transparent);
+      color: #fff;
+    }
+
+    .vault-btn.accent:hover {
+      background: var(--accent, var(--neon-main));
+      color: #050608;
+    }
+
+    .vault-btn.danger {
+      color: #ff9c8f;
+      border-color: rgba(255, 92, 92, 0.25);
+    }
+
+    .vault-btn.danger:hover {
+      background: rgba(255, 70, 70, 0.16);
+      border-color: rgba(255, 92, 92, 0.55);
+      color: #ffb8ae;
+    }
+
+    .vault-paste {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .vault-paste.hidden { display: none; }
+
+    .vault-paste textarea {
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line-hi);
+      background: #050608;
+      color: #dbe4f2;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .modal-divider {
+      margin: 14px 0;
+      padding: 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .bulk-details summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #cfd8e8;
+      user-select: none;
+      padding: 4px 0;
+    }
+
+    .bulk-details[open] summary { margin-bottom: 10px; }
+
     @media (max-width: 780px) {
       .bar-center, .bar-label, .brand-sub, .library-note { display: none; }
       #hub-view { padding: 14px 16px 24px; }
+      .hub-search { width: 135px; }
+      .hub-search:focus { width: 155px; }
     }
   </style>
 </head>
@@ -1148,6 +1525,9 @@
             <span class="dot"></span>
             <span id="server-pill-text">Server Online</span>
           </div>
+          <button id="btn-toggle-crt" class="btn-ghost" type="button" title="Toggle CRT scanlines">
+            <span>CRT</span>
+          </button>
           <button id="btn-open-saves" class="btn-ghost" type="button">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
@@ -1157,12 +1537,43 @@
         </div>
       </header>
 
+      <div id="continue-bar" class="continue-bar hidden">
+        <div class="continue-left">
+          <img id="continue-logo" class="continue-logo" src="" alt="" />
+          <div class="continue-meta">
+            <div class="continue-kicker">Continue Playing</div>
+            <div id="continue-title" class="continue-title"></div>
+            <div id="continue-sub" class="continue-sub"></div>
+          </div>
+        </div>
+        <button id="continue-btn" class="continue-btn" type="button">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <span>Resume</span>
+        </button>
+      </div>
+
       <div class="library-head">
         <div class="library-title-row">
           <h1 class="library-title">Library</h1>
           <span id="library-count" class="library-count"></span>
         </div>
         <div class="library-controls">
+          <div class="hub-toolbar">
+            <div class="hub-search-wrap">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+              <input id="hub-search" class="hub-search" type="search" placeholder="Search games... (/)" aria-label="Search games" />
+            </div>
+            <select id="hub-genre" class="hub-select" aria-label="Filter by genre">
+              <option value="all">All genres</option>
+            </select>
+            <select id="hub-sort" class="hub-select" aria-label="Sort games">
+              <option value="default">Default order</option>
+              <option value="favorites">Favorites first</option>
+              <option value="recent">Recently played</option>
+              <option value="playtime">Most played</option>
+              <option value="az">A – Z</option>
+            </select>
+          </div>
           <div class="view-switcher" role="group" aria-label="Library view mode">
             <button class="view-btn" type="button" data-view="grid" title="Grid view">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -1188,7 +1599,7 @@
 
       <footer class="hub-footer">
         <div id="shortcut-legend"></div>
-        <div><kbd>S</kbd> Save Manager &middot; <kbd>Pop out</kbd> for standalone tab</div>
+        <div><kbd>/</kbd> Search &middot; <kbd>S</kbd> Save Vault &middot; <kbd>Pop out</kbd> for standalone tab</div>
       </footer>
     </div>
   </main>
@@ -1198,40 +1609,52 @@
     <div class="modal">
       <div class="modal-head">
         <div>
-          <h2 id="saves-modal-title" class="modal-title">Save Transfer &amp; Backup</h2>
-          <p class="modal-sub">Browser saves are scoped to each address. Use this to bring older saves from another port or <code>file://</code> into the hub, or back everything up.</p>
+          <h2 id="saves-modal-title" class="modal-title">Save Vault &amp; Backup</h2>
+          <p class="modal-sub">Import, export, paste, or clear saves for a <strong>single game</strong> without touching the others. Browser saves are tied to each address.</p>
         </div>
         <button id="btn-close-saves" class="modal-close" type="button" aria-label="Close">&times;</button>
       </div>
 
       <div class="save-section">
-        <h3>1. Copy saves from an older tab</h3>
-        <p>Open the old game tab, press <strong>F12 &rarr; Console</strong>, paste this line, and hit Enter:</p>
-        <div id="export-snippet" class="snippet-box"></div>
-        <div class="save-row">
-          <button id="btn-copy-snippet" class="modal-btn" type="button">Copy command</button>
-        </div>
+        <h3>Per-game saves</h3>
+        <p>Importing a file here only applies keys belonging to that game and ignores everything else.</p>
+        <div id="vault-list" class="vault-list"></div>
+        <input id="vault-file-input" type="file" accept=".json,application/json" hidden />
       </div>
 
-      <div class="save-section">
-        <h3>2. Import into this hub</h3>
-        <p>Paste the copied JSON below or load a saved <code>.json</code> backup file.</p>
-        <textarea id="import-textarea" class="save-textarea" placeholder='{"game_save_key":"..."}'></textarea>
-        <div class="save-row">
-          <button id="btn-import-json" class="modal-btn primary" type="button">Import JSON</button>
-          <button id="btn-import-file" class="modal-btn" type="button">Load .json file</button>
-          <input id="import-file-input" type="file" accept=".json,application/json" hidden />
-        </div>
-      </div>
+      <hr class="modal-divider" />
 
-      <div class="save-section">
-        <h3>3. Back up current saves</h3>
-        <p>Export all game saves stored on this origin to a single JSON file.</p>
-        <div class="save-row">
-          <button id="btn-export-file" class="modal-btn" type="button">Download backup (.json)</button>
-          <button id="btn-copy-hub-json" class="modal-btn" type="button">Copy JSON</button>
+      <details class="bulk-details">
+        <summary>All-games backup &amp; console transfer</summary>
+        <div class="save-section">
+          <h3>1. Copy all saves from an older tab</h3>
+          <p>Open the old tab, press <strong>F12 &rarr; Console</strong>, paste this line, and hit Enter:</p>
+          <div id="export-snippet" class="snippet-box"></div>
+          <div class="save-row">
+            <button id="btn-copy-snippet" class="modal-btn" type="button">Copy command</button>
+          </div>
         </div>
-      </div>
+
+        <div class="save-section">
+          <h3>2. Bulk import into this hub</h3>
+          <p>Paste a full backup JSON below or load a saved <code>.json</code> file.</p>
+          <textarea id="import-textarea" class="save-textarea" placeholder='{"game_save_key":"..."}'></textarea>
+          <div class="save-row">
+            <button id="btn-import-json" class="modal-btn primary" type="button">Import JSON</button>
+            <button id="btn-import-file" class="modal-btn" type="button">Load .json file</button>
+            <input id="import-file-input" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+
+        <div class="save-section">
+          <h3>3. Back up everything</h3>
+          <p>Export all game saves stored on this origin into one JSON file.</p>
+          <div class="save-row">
+            <button id="btn-export-file" class="modal-btn" type="button">Download all (.json)</button>
+            <button id="btn-copy-hub-json" class="modal-btn" type="button">Copy all JSON</button>
+          </div>
+        </div>
+      </details>
 
       <div id="save-feedback" class="save-feedback" aria-live="polite"></div>
     </div>
@@ -1415,11 +1838,56 @@
     const btnCopyHubJson = document.getElementById("btn-copy-hub-json");
     const saveFeedback = document.getElementById("save-feedback");
     const exportSnippet = document.getElementById("export-snippet");
+    const vaultList = document.getElementById("vault-list");
+    const vaultFileInput = document.getElementById("vault-file-input");
 
+    const hubSearch = document.getElementById("hub-search");
+    const hubGenre = document.getElementById("hub-genre");
+    const hubSort = document.getElementById("hub-sort");
+    const btnToggleCrt = document.getElementById("btn-toggle-crt");
+
+    const continueBar = document.getElementById("continue-bar");
+    const continueLogo = document.getElementById("continue-logo");
+    const continueTitle = document.getElementById("continue-title");
+    const continueSub = document.getElementById("continue-sub");
+    const continueBtn = document.getElementById("continue-btn");
+
+    const META_KEY = "zyeto_hub_meta";
     let activeGame = null;
+    let sessionStart = 0;
+    let sessionTimer = null;
+    let pendingVaultGameId = null;
+    let pendingClearGameId = null;
+    let pendingClearTimer = null;
+    const offlineGames = new Set();
+
+    function loadMeta() {
+      const parsed = safeParseJSON(localStorage.getItem(META_KEY) || "{}");
+      if (!parsed || typeof parsed !== "object") {
+        return { favorites: [], playtime: {}, lastPlayed: {}, lastGame: null, scanlines: true };
+      }
+      return {
+        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+        playtime: parsed.playtime && typeof parsed.playtime === "object" ? parsed.playtime : {},
+        lastPlayed: parsed.lastPlayed && typeof parsed.lastPlayed === "object" ? parsed.lastPlayed : {},
+        lastGame: typeof parsed.lastGame === "string" ? parsed.lastGame : null,
+        scanlines: parsed.scanlines !== false
+      };
+    }
+
+    function saveMeta(meta) {
+      try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {}
+    }
+
+    let hubMeta = loadMeta();
 
     const snippetText = `copy(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>/^(${PREFIX_PATTERN})/.test(k)).map(k=>[k,localStorage.getItem(k)]))))`;
     exportSnippet.textContent = snippetText;
+
+    function gameSnippet(g) {
+      const escaped = g.savePrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return `copy(JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>/^${escaped}/.test(k)).map(k=>[k,localStorage.getItem(k)]))))`;
+    }
 
     if (window.location.protocol === "file:") {
       fileWarning.classList.add("visible");
@@ -1440,56 +1908,181 @@
       saveFeedback.classList.toggle("error", isError);
     }
 
-    function renderLibrary() {
-      libraryCount.textContent = `${LIBRARY.length} ${LIBRARY.length === 1 ? "title" : "titles"}`;
+    function formatDuration(sec) {
+      const total = Math.floor(sec || 0);
+      if (total < 60) return total > 0 ? "<1m" : "";
+      const mins = Math.floor(total / 60);
+      if (mins < 60) return `${mins}m`;
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+    }
 
-      gamesGrid.innerHTML = LIBRARY.map((g, idx) => {
-        const keyNum = idx < 9 ? String(idx + 1) : "";
-        return `
-          <article class="game-card" data-game="${g.id}" style="--accent:${g.accent}">
-            <div class="poster-wrap" data-launch="${g.id}" title="Play ${g.title}">
-              <img class="poster-img" src="${g.cover || g.banner}" alt="${g.title} cover" loading="lazy" />
-              ${keyNum ? `<span class="poster-key" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
-            </div>
-            <div class="card-banner">
-              <img class="banner-img" src="${g.banner}" alt="" loading="lazy" />
-              <div class="banner-scrim"></div>
-              <div class="banner-line"></div>
-              <div class="banner-top">
-                <span class="genre-tag">${g.genre}</span>
-                ${keyNum ? `<span class="key-hint" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
-              </div>
-              <div class="card-logo">
-                <img src="${g.logo}" alt="${g.title} icon" />
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="card-head">
-                <h2 class="card-title">${g.title}</h2>
-                <span class="card-tagline">${g.tagline}</span>
-              </div>
-              <p class="card-desc">${g.description}</p>
-              <div class="card-foot">
-                <div class="save-line" id="save-${g.id}">
-                  <span class="save-dot"></span>
-                  <span>No local save</span>
-                </div>
-                <div class="card-actions">
-                  <button class="btn-play" type="button" data-launch="${g.id}">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                    <span>Play</span>
-                  </button>
-                  <a class="btn-pop" href="${g.url}" target="_blank" rel="noopener" title="Open ${g.title} in its own tab" aria-label="Open ${g.title} in a new tab">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
-                    </svg>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </article>
+    function formatAgo(ts) {
+      if (!ts) return "";
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return "just now";
+      const mins = Math.floor(diff / 60);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      return `${days}d ago`;
+    }
+
+    function applyScanlines() {
+      document.body.classList.toggle("no-scanlines", !hubMeta.scanlines);
+      btnToggleCrt.style.color = hubMeta.scanlines ? "var(--neon-main)" : "var(--dim)";
+      btnToggleCrt.style.borderColor = hubMeta.scanlines ? "rgba(0, 229, 207, 0.35)" : "var(--line-hi)";
+    }
+
+    function populateGenres() {
+      const genres = Array.from(new Set(LIBRARY.map((g) => g.genre))).sort();
+      hubGenre.innerHTML = `<option value="all">All genres</option>` +
+        genres.map((genre) => `<option value="${genre}">${genre}</option>`).join("");
+    }
+
+    function getFilteredLibrary() {
+      const q = (hubSearch.value || "").trim().toLowerCase();
+      const genre = hubGenre.value || "all";
+      const sort = hubSort.value || "default";
+
+      let list = LIBRARY.filter((g) => {
+        if (genre !== "all" && g.genre !== genre) return false;
+        if (!q) return true;
+        return `${g.title} ${g.genre} ${g.tagline} ${g.description}`.toLowerCase().includes(q);
+      });
+
+      if (sort === "favorites") {
+        list.sort((a, b) => {
+          const fa = hubMeta.favorites.includes(a.id) ? 0 : 1;
+          const fb = hubMeta.favorites.includes(b.id) ? 0 : 1;
+          return fa - fb;
+        });
+      } else if (sort === "recent") {
+        list.sort((a, b) => (hubMeta.lastPlayed[b.id] || 0) - (hubMeta.lastPlayed[a.id] || 0));
+      } else if (sort === "playtime") {
+        list.sort((a, b) => (hubMeta.playtime[b.id] || 0) - (hubMeta.playtime[a.id] || 0));
+      } else if (sort === "az") {
+        list.sort((a, b) => a.title.localeCompare(b.title));
+      }
+      return list;
+    }
+
+    function renderContinueBar() {
+      const lastId = hubMeta.lastGame;
+      const g = lastId ? GAME_MAP[lastId] : null;
+      if (!g || offlineGames.has(g.id)) {
+        continueBar.classList.add("hidden");
+        return;
+      }
+      continueBar.style.setProperty("--accent", g.accent);
+      continueLogo.src = g.logo;
+      continueLogo.alt = `${g.title} icon`;
+      continueTitle.textContent = g.title;
+      const bits = [];
+      const ago = formatAgo(hubMeta.lastPlayed[g.id]);
+      if (ago) bits.push(`Played ${ago}`);
+      const dur = formatDuration(hubMeta.playtime[g.id]);
+      if (dur) bits.push(`${dur} in hub`);
+      try {
+        const sv = g.readSave();
+        if (sv) bits.push(sv);
+      } catch {}
+      continueSub.textContent = bits.join(" · ") || g.tagline;
+      continueBtn.onclick = () => launchGame(g.id);
+      continueBar.classList.remove("hidden");
+    }
+
+    function renderLibrary() {
+      const filtered = getFilteredLibrary();
+      const total = LIBRARY.length;
+      libraryCount.textContent = filtered.length === total
+        ? `${total} ${total === 1 ? "title" : "titles"}`
+        : `${filtered.length} of ${total} titles`;
+
+      if (!filtered.length) {
+        gamesGrid.innerHTML = `
+          <div class="empty-library">
+            <div>No games match your current search or filter.</div>
+            <button type="button" id="btn-reset-filters">Clear filters</button>
+          </div>
         `;
-      }).join("");
+        const resetBtn = document.getElementById("btn-reset-filters");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            hubSearch.value = "";
+            hubGenre.value = "all";
+            hubSort.value = "default";
+            renderLibrary();
+          });
+        }
+      } else {
+        gamesGrid.innerHTML = filtered.map((g) => {
+          const origIdx = LIBRARY.indexOf(g);
+          const keyNum = origIdx >= 0 && origIdx < 9 ? String(origIdx + 1) : "";
+          const isFav = hubMeta.favorites.includes(g.id);
+          const isOff = offlineGames.has(g.id);
+          const dur = formatDuration(hubMeta.playtime[g.id]);
+          const ago = formatAgo(hubMeta.lastPlayed[g.id]);
+          const playMeta = [dur ? `${dur} played` : "", ago ? `last ${ago}` : ""].filter(Boolean).join(" · ");
+          return `
+            <article class="game-card ${isFav ? "is-fav" : ""} ${isOff ? "is-offline" : ""}" data-game="${g.id}" style="--accent:${g.accent}">
+              <button class="fav-btn ${isFav ? "is-fav" : ""}" type="button" data-fav="${g.id}" title="${isFav ? "Unfavorite" : "Favorite"}" aria-label="${isFav ? "Remove from favorites" : "Add to favorites"}">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="${isFav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+              <div class="poster-wrap" data-launch="${g.id}" title="Play ${g.title}">
+                <img class="poster-img" src="${g.cover || g.banner}" alt="${g.title} cover" loading="lazy" />
+                ${keyNum ? `<span class="poster-key" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
+              </div>
+              <div class="card-banner">
+                <img class="banner-img" src="${g.banner}" alt="" loading="lazy" />
+                <div class="banner-scrim"></div>
+                <div class="banner-line"></div>
+                <div class="banner-top">
+                  <span class="genre-tag">${g.genre}</span>
+                  ${keyNum ? `<span class="key-hint" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
+                </div>
+                <div class="card-logo">
+                  <img src="${g.logo}" alt="${g.title} icon" />
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="card-head">
+                  <h2 class="card-title">${g.title}</h2>
+                  <span class="card-tagline">${g.tagline}</span>
+                </div>
+                <p class="card-desc">${g.description}</p>
+                <div class="card-foot">
+                  <div>
+                    <div class="save-line" id="save-${g.id}">
+                      <span class="save-dot"></span>
+                      <span>No local save</span>
+                    </div>
+                    ${playMeta ? `<span class="playtime-tag">${playMeta}</span>` : ""}
+                  </div>
+                  <div class="card-actions">
+                    <button class="btn-play" type="button" data-launch="${g.id}" ${isOff ? "disabled" : ""}>
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                      <span>${isOff ? "Offline" : "Play"}</span>
+                    </button>
+                    <button class="btn-card-save" type="button" data-save-game="${g.id}" title="Manage ${g.title} save file" aria-label="Manage ${g.title} save file">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                      </svg>
+                    </button>
+                    <a class="btn-pop" href="${g.url}" target="_blank" rel="noopener" title="Open ${g.title} in its own tab" aria-label="Open ${g.title} in a new tab">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
 
       playerSwitcher.innerHTML = LIBRARY.map((g) => `
         <button class="switcher-pill" type="button" data-switch="${g.id}" style="--accent:${g.accent}">
@@ -1505,6 +2098,28 @@
         btn.addEventListener("click", () => launchGame(btn.dataset.launch));
       });
 
+      gamesGrid.querySelectorAll("[data-fav]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.fav;
+          if (hubMeta.favorites.includes(id)) {
+            hubMeta.favorites = hubMeta.favorites.filter((x) => x !== id);
+          } else {
+            hubMeta.favorites.push(id);
+          }
+          saveMeta(hubMeta);
+          renderLibrary();
+          refreshSaveBadges();
+        });
+      });
+
+      gamesGrid.querySelectorAll("[data-save-game]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openSavesModal(btn.dataset.saveGame);
+        });
+      });
+
       playerSwitcher.querySelectorAll("[data-switch]").forEach((pill) => {
         pill.addEventListener("click", () => {
           const id = pill.dataset.switch;
@@ -1512,12 +2127,20 @@
           else focusGame();
         });
       });
+
+      refreshSaveBadges();
+      renderContinueBar();
     }
 
     function refreshSaveBadges() {
       for (const g of LIBRARY) {
         const el = document.getElementById(`save-${g.id}`);
         if (!el) continue;
+        if (offlineGames.has(g.id)) {
+          el.classList.remove("has-save");
+          el.lastElementChild.textContent = "Updating / unavailable";
+          continue;
+        }
         let summary = null;
         try { summary = g.readSave(); } catch {}
         el.classList.toggle("has-save", !!summary);
@@ -1527,26 +2150,20 @@
 
     async function checkAvailability() {
       if (window.location.protocol === "file:") return;
+      let changed = false;
       for (const g of LIBRARY) {
-        const card = gamesGrid.querySelector(`.game-card[data-game="${g.id}"]`);
-        const btn = card && card.querySelector("[data-launch]");
-        const badge = document.getElementById(`save-${g.id}`);
-        if (!card || !btn) continue;
         try {
           const res = await fetch(g.url.split("?")[0], { method: "HEAD", cache: "no-store" });
           if (!res.ok) throw new Error(res.status);
-          card.classList.remove("is-offline");
-          btn.disabled = false;
+          if (offlineGames.delete(g.id)) changed = true;
         } catch {
-          card.classList.add("is-offline");
-          btn.disabled = true;
-          btn.lastElementChild.textContent = "Offline";
-          if (badge) {
-            badge.classList.remove("has-save");
-            badge.lastElementChild.textContent = "Updating / unavailable";
+          if (!offlineGames.has(g.id)) {
+            offlineGames.add(g.id);
+            changed = true;
           }
         }
       }
+      if (changed) renderLibrary();
     }
 
     function collectSaves() {
@@ -1556,6 +2173,185 @@
         if (k && SAVE_KEY_RE.test(k)) out[k] = localStorage.getItem(k);
       }
       return out;
+    }
+
+    function collectGameSaves(g) {
+      const out = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(g.savePrefix)) out[k] = localStorage.getItem(k);
+      }
+      return out;
+    }
+
+    function clearGameSaves(g) {
+      const keys = Object.keys(collectGameSaves(g));
+      for (const k of keys) localStorage.removeItem(k);
+      return keys.length;
+    }
+
+    function importGameSavesFromText(g, text) {
+      const trimmed = (text || "").trim();
+      if (!trimmed) return setFeedback(`Paste ${g.title} save JSON first.`, true);
+      const parsed = safeParseJSON(trimmed);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return setFeedback("Invalid JSON object.", true);
+      }
+      let count = 0;
+      let skipped = 0;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (!k.startsWith(g.savePrefix)) {
+          skipped++;
+          continue;
+        }
+        localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+        count++;
+      }
+      if (!count) {
+        return setFeedback(`No ${g.title} save keys (prefix "${g.savePrefix}") found in that file.`, true);
+      }
+      refreshSaveBadges();
+      renderContinueBar();
+      renderVault(g.id);
+      setFeedback(
+        `Imported ${count} ${g.title} save ${count === 1 ? "entry" : "entries"}${skipped ? ` (${skipped} unrelated key${skipped === 1 ? "" : "s"} ignored)` : ""}.`
+      );
+    }
+
+    function renderVault(highlightId = null) {
+      vaultList.innerHTML = LIBRARY.map((g) => {
+        const data = collectGameSaves(g);
+        const keyCount = Object.keys(data).length;
+        let summary = null;
+        try { summary = g.readSave(); } catch {}
+        const statusText = keyCount > 0
+          ? `${summary || "Saved"} · ${keyCount} ${keyCount === 1 ? "key" : "keys"}`
+          : "No local save";
+        const isConfirmClear = pendingClearGameId === g.id;
+        return `
+          <div class="vault-item ${highlightId === g.id ? "highlighted" : ""}" data-vault="${g.id}" style="--accent:${g.accent}">
+            <div class="vault-top">
+              <div class="vault-info">
+                <img class="vault-logo" src="${g.logo}" alt="${g.title} icon" />
+                <div>
+                  <div class="vault-name">${g.title}</div>
+                  <div class="vault-status ${keyCount > 0 ? "has-save" : ""}">${statusText}</div>
+                </div>
+              </div>
+              <div class="vault-actions">
+                <button class="vault-btn accent" type="button" data-vault-import="${g.id}" title="Load a .json save file only for ${g.title}">Import .json</button>
+                <button class="vault-btn" type="button" data-vault-paste-toggle="${g.id}">Paste</button>
+                <button class="vault-btn" type="button" data-vault-export="${g.id}" ${keyCount === 0 ? "disabled" : ""}>Export</button>
+                <button class="vault-btn" type="button" data-vault-cmd="${g.id}" title="Copy F12 console command only for ${g.title}">Cmd</button>
+                ${keyCount > 0 ? `<button class="vault-btn danger" type="button" data-vault-clear="${g.id}">${isConfirmClear ? "Sure?" : "Clear"}</button>` : ""}
+              </div>
+            </div>
+            <div class="vault-paste hidden" data-vault-paste-box="${g.id}">
+              <textarea placeholder='Paste ${g.title} save JSON (only "${g.savePrefix}*" keys will be applied)...'></textarea>
+              <div class="save-row">
+                <button class="vault-btn accent" type="button" data-vault-apply="${g.id}">Apply ${g.title} save</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      vaultList.querySelectorAll("[data-vault-import]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          pendingVaultGameId = btn.dataset.vaultImport;
+          vaultFileInput.click();
+        });
+      });
+
+      vaultList.querySelectorAll("[data-vault-paste-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const box = vaultList.querySelector(`[data-vault-paste-box="${btn.dataset.vaultPasteToggle}"]`);
+          if (!box) return;
+          box.classList.toggle("hidden");
+          if (!box.classList.contains("hidden")) {
+            const ta = box.querySelector("textarea");
+            if (ta) ta.focus();
+          }
+        });
+      });
+
+      vaultList.querySelectorAll("[data-vault-apply]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const g = GAME_MAP[btn.dataset.vaultApply];
+          const box = vaultList.querySelector(`[data-vault-paste-box="${g.id}"]`);
+          const ta = box && box.querySelector("textarea");
+          if (g && ta) importGameSavesFromText(g, ta.value);
+        });
+      });
+
+      vaultList.querySelectorAll("[data-vault-export]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const g = GAME_MAP[btn.dataset.vaultExport];
+          if (!g) return;
+          const data = collectGameSaves(g);
+          const count = Object.keys(data).length;
+          if (!count) return setFeedback(`No ${g.title} saves to export yet.`, true);
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${g.id}-save.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          setFeedback(`Exported ${count} ${g.title} save ${count === 1 ? "entry" : "entries"} to ${g.id}-save.json.`);
+        });
+      });
+
+      vaultList.querySelectorAll("[data-vault-cmd]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const g = GAME_MAP[btn.dataset.vaultCmd];
+          if (!g) return;
+          try {
+            await navigator.clipboard.writeText(gameSnippet(g));
+            setFeedback(`Copied ${g.title}-only console command (paste in F12 → Console on the old tab).`);
+          } catch {
+            setFeedback("Clipboard blocked in this browser.", true);
+          }
+        });
+      });
+
+      vaultList.querySelectorAll("[data-vault-clear]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const g = GAME_MAP[btn.dataset.vaultClear];
+          if (!g) return;
+          if (pendingClearGameId !== g.id) {
+            pendingClearGameId = g.id;
+            clearTimeout(pendingClearTimer);
+            pendingClearTimer = setTimeout(() => {
+              pendingClearGameId = null;
+              renderVault();
+            }, 4000);
+            renderVault(g.id);
+            setFeedback(`Click "Sure?" again to remove only ${g.title}'s local save.`);
+            return;
+          }
+          clearTimeout(pendingClearTimer);
+          pendingClearGameId = null;
+          const removed = clearGameSaves(g);
+          refreshSaveBadges();
+          renderContinueBar();
+          renderVault();
+          setFeedback(`Cleared ${removed} ${g.title} save ${removed === 1 ? "entry" : "entries"}. Other games were untouched.`);
+        });
+      });
+    }
+
+    function openSavesModal(highlightId = null) {
+      pendingClearGameId = null;
+      setFeedback("");
+      renderVault(highlightId);
+      savesModal.classList.remove("hidden");
+      if (highlightId) {
+        setTimeout(() => {
+          const row = vaultList.querySelector(`[data-vault="${highlightId}"]`);
+          if (row) row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }, 40);
+      }
     }
 
     function importSavesFromText(text) {
@@ -1573,7 +2369,20 @@
       }
       if (!count) return setFeedback("No matching game save keys found.", true);
       refreshSaveBadges();
+      renderContinueBar();
+      renderVault();
       setFeedback(`Imported ${count} save ${count === 1 ? "entry" : "entries"}.`);
+    }
+
+    function flushSessionPlaytime() {
+      if (!activeGame || !sessionStart) return;
+      const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+      if (elapsed > 0) {
+        hubMeta.playtime[activeGame] = (hubMeta.playtime[activeGame] || 0) + elapsed;
+        hubMeta.lastPlayed[activeGame] = Date.now();
+        saveMeta(hubMeta);
+      }
+      sessionStart = Date.now();
     }
 
     function focusGame() {
@@ -1586,7 +2395,15 @@
     function launchGame(id, updateHash = true) {
       const game = GAME_MAP[id];
       if (!game) return;
+      if (activeGame) flushSessionPlaytime();
       activeGame = id;
+      sessionStart = Date.now();
+      hubMeta.lastGame = id;
+      hubMeta.lastPlayed[id] = Date.now();
+      saveMeta(hubMeta);
+
+      clearInterval(sessionTimer);
+      sessionTimer = setInterval(flushSessionPlaytime, 15000);
 
       savesModal.classList.add("hidden");
       hubView.classList.add("hidden");
@@ -1607,18 +2424,24 @@
     }
 
     function returnToHub(updateHash = true) {
+      flushSessionPlaytime();
+      clearInterval(sessionTimer);
+      sessionTimer = null;
+      sessionStart = 0;
       activeGame = null;
       gameFrame.src = "about:blank";
       playerView.classList.add("hidden");
       hubView.classList.remove("hidden");
       document.title = "Zyeto's Arcade";
-      refreshSaveBadges();
+      renderLibrary();
 
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       if (updateHash && window.location.hash) {
         window.history.pushState(null, "", window.location.pathname + window.location.search);
       }
     }
+
+    window.addEventListener("beforeunload", flushSessionPlaytime);
 
     gameFrame.addEventListener("load", () => {
       if (activeGame) setTimeout(focusGame, 60);
@@ -1634,19 +2457,36 @@
       else document.exitFullscreen().catch(() => {});
     });
 
-    btnOpenSaves.addEventListener("click", () => {
-      setFeedback("");
-      savesModal.classList.remove("hidden");
+    btnToggleCrt.addEventListener("click", () => {
+      hubMeta.scanlines = !hubMeta.scanlines;
+      saveMeta(hubMeta);
+      applyScanlines();
     });
+
+    hubSearch.addEventListener("input", renderLibrary);
+    hubGenre.addEventListener("change", renderLibrary);
+    hubSort.addEventListener("change", renderLibrary);
+
+    btnOpenSaves.addEventListener("click", () => openSavesModal());
     btnCloseSaves.addEventListener("click", () => savesModal.classList.add("hidden"));
     savesModal.addEventListener("click", (e) => {
       if (e.target === savesModal) savesModal.classList.add("hidden");
     });
 
+    vaultFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      const g = pendingVaultGameId ? GAME_MAP[pendingVaultGameId] : null;
+      vaultFileInput.value = "";
+      if (!file || !g) return;
+      const reader = new FileReader();
+      reader.onload = () => importGameSavesFromText(g, String(reader.result || ""));
+      reader.readAsText(file);
+    });
+
     btnCopySnippet.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(snippetText);
-        setFeedback("Copied console command.");
+        setFeedback("Copied console command for all games.");
       } catch {
         setFeedback("Select the box above and press Ctrl+C.", true);
       }
@@ -1688,15 +2528,18 @@
         await navigator.clipboard.writeText(JSON.stringify(saves));
         setFeedback(`Copied ${count} save ${count === 1 ? "entry" : "entries"}.`);
       } catch {
-        setFeedback("Clipboard blocked — use Download backup.", true);
+        setFeedback("Clipboard blocked — use Download all.", true);
       }
     });
 
     window.addEventListener("keydown", (e) => {
       if (activeGame) return;
       const tag = (e.target && e.target.tagName) || "";
-      if (tag === "TEXTAREA" || tag === "INPUT") {
-        if (e.key === "Escape") savesModal.classList.add("hidden");
+      if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") {
+        if (e.key === "Escape") {
+          if (!savesModal.classList.contains("hidden")) savesModal.classList.add("hidden");
+          else if (tag === "INPUT") e.target.blur();
+        }
         return;
       }
       if (e.key === "Escape" && !savesModal.classList.contains("hidden")) {
@@ -1708,8 +2551,10 @@
       if (num >= 1 && num <= 9 && LIBRARY[num - 1]) {
         launchGame(LIBRARY[num - 1].id);
       } else if (e.key.toLowerCase() === "s") {
-        setFeedback("");
-        savesModal.classList.remove("hidden");
+        openSavesModal();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        hubSearch.focus();
       }
     });
 
@@ -1735,9 +2580,10 @@
       btn.addEventListener("click", () => setViewMode(btn.dataset.view));
     });
 
+    applyScanlines();
+    populateGenres();
     renderLibrary();
     setViewMode(localStorage.getItem("zyeto_hub_view") || "grid");
-    refreshSaveBadges();
     checkAvailability();
 
     const initialId = window.location.hash.replace(/^#/, "");
