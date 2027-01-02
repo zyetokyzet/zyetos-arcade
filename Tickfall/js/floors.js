@@ -169,6 +169,68 @@
     "Gearwork Maze": "Voidless Maze"
   };
 
+  const BEYOND_LAYOUTS = [
+    {
+      name: "Null Atrium", theme: "beyond", width: 1120, height: 680,
+      pillars: [
+        { x: -330, y: -155, w: 58, h: 130 }, { x: 272, y: -155, w: 58, h: 130 },
+        { x: -330, y: 25, w: 58, h: 130 }, { x: 272, y: 25, w: 58, h: 130 }
+      ]
+    },
+    {
+      name: "Glass Prison", theme: "beyond", width: 1020, height: 680,
+      pillars: [
+        { x: -320, y: -210, w: 120, h: 50 }, { x: 200, y: -210, w: 120, h: 50 },
+        { x: -320, y: 160, w: 120, h: 50 }, { x: 200, y: 160, w: 120, h: 50 },
+        { x: -32, y: -32, w: 64, h: 64 }
+      ]
+    },
+    {
+      name: "Blank Spindle", theme: "beyond", width: 920, height: 740,
+      pillars: [
+        { x: -240, y: -200, w: 130, h: 46 }, { x: 110, y: -70, w: 130, h: 46 },
+        { x: -240, y: 60, w: 130, h: 46 }, { x: 110, y: 190, w: 130, h: 46 }
+      ]
+    },
+    {
+      name: "Pale Crucible", theme: "beyond", width: 1080, height: 660,
+      pillars: [
+        { x: -185, y: -165, w: 66, h: 66 }, { x: 119, y: -165, w: 66, h: 66 },
+        { x: -185, y: 99, w: 66, h: 66 }, { x: 119, y: 99, w: 66, h: 66 }
+      ]
+    },
+    {
+      name: "Invert Spire", theme: "beyond", width: 1180, height: 540,
+      pillars: [
+        { x: -380, y: -56, w: 64, h: 112 }, { x: -115, y: -165, w: 64, h: 100 },
+        { x: 51, y: 65, w: 64, h: 100 }, { x: 316, y: -56, w: 64, h: 112 }
+      ]
+    },
+    {
+      name: "Shattered Dial", theme: "beyond", width: 1060, height: 700,
+      pillars: [
+        { x: -26, y: -225, w: 52, h: 52 }, { x: -26, y: 173, w: 52, h: 52 },
+        { x: -265, y: -26, w: 52, h: 52 }, { x: 213, y: -26, w: 52, h: 52 },
+        { x: -185, y: -175, w: 44, h: 44 }, { x: 141, y: -175, w: 44, h: 44 },
+        { x: -185, y: 131, w: 44, h: 44 }, { x: 141, y: 131, w: 44, h: 44 }
+      ]
+    },
+    {
+      name: "Mirage Gallery", theme: "beyond", width: 1200, height: 600,
+      pillars: [
+        { x: -340, y: -155, w: 220, h: 42 }, { x: 120, y: -155, w: 220, h: 42 },
+        { x: -110, y: -21, w: 220, h: 42 },
+        { x: -340, y: 113, w: 220, h: 42 }, { x: 120, y: 113, w: 220, h: 42 }
+      ]
+    },
+    {
+      name: "Eclipse Vault", theme: "beyond", width: 1160, height: 720,
+      pillars: [
+        { x: -250, y: -120, w: 110, h: 240 }, { x: 140, y: -120, w: 110, h: 240 }
+      ]
+    }
+  ];
+
   const BEYOND_BOSS_LAYOUTS = {
     boss_pale_architect: {
       name: "Architect's Plane", theme: "beyond", width: 1220, height: 760,
@@ -311,7 +373,9 @@
         wallThickness: 38,
         pillars: layout.pillars.map((p) => ({ ...p })),
         gateOpen: false,
-        gateWidth: 132
+        gateWidth: 132,
+        exitCount: isBeyond ? 3 : 1,
+        exits: isBeyond ? ["north", "west", "east"] : ["north"]
       };
       const enemySpecs = [bossType];
       if (floorNum === 100) {
@@ -336,16 +400,18 @@
         if (floorNum >= 90) {
           enemySpecs.push("sub_stormcoil");
         }
-        const escortCount = floorNum >= 50 ? 10 : floorNum >= 40 ? 12 : floorNum >= 30 ? 8 : floorNum >= 20 ? 5 : 0;
+        const escortCount = isBeyond ? 4 : floorNum >= 50 ? 10 : floorNum >= 40 ? 12 : floorNum >= 30 ? 8 : floorNum >= 20 ? 5 : 0;
         for (let i = 0; i < escortCount; i++) enemySpecs.push(pickEnemyType(floorNum));
       }
       return { room, hazards: [], enemySpecs };
     }
 
     const isBeyond = floorNum > 100;
-    const layoutIdx = floorNum === 1 ? 0 : Math.floor(Math.random() * LAYOUTS.length);
-    const tpl = LAYOUTS[layoutIdx];
-    const roomName = isBeyond ? (BEYOND_NAMES[tpl.name] || `Inverted ${tpl.name}`) : tpl.name;
+    const pool = isBeyond ? [...LAYOUTS, ...BEYOND_LAYOUTS] : LAYOUTS;
+    const layoutIdx = floorNum === 1 ? 0 : Math.floor(Math.random() * pool.length);
+    const tpl = pool[layoutIdx];
+    const isDedicatedBeyond = isBeyond && layoutIdx >= LAYOUTS.length;
+    const roomName = isDedicatedBeyond ? tpl.name : (isBeyond ? (BEYOND_NAMES[tpl.name] || `Inverted ${tpl.name}`) : tpl.name);
     const room = {
       floor: floorNum,
       name: isEliteFloor ? `${isBeyond ? "White Sanctum" : "Sanctum"} · ${roomName}` : roomName,
@@ -358,7 +424,9 @@
       wallThickness: 34,
       pillars: tpl.pillars.map((p) => ({ ...p })),
       gateOpen: false,
-      gateWidth: 118
+      gateWidth: 118,
+      exitCount: isBeyond ? 3 : 1,
+      exits: isBeyond ? ["north", "west", "east"] : ["north"]
     };
 
     const hazards = generateHazards(floorNum, room);
@@ -367,6 +435,9 @@
       baseCount = 2 + floorNum;
     } else if (floorNum < 10) {
       baseCount = 3 + Math.floor(floorNum * 1.05) + (isEliteFloor ? 2 : 0);
+    } else if (isBeyond) {
+      // Lower initial spawn count in Beyond Time to minimize lag while exits stream reinforcements
+      baseCount = Math.min(16, 10 + Math.floor((floorNum - 100) / 10) + (isEliteFloor ? 2 : 0));
     } else {
       const lateExtra = Math.floor((floorNum - 10) * 1.15);
       baseCount = Math.min(48, 12 + Math.floor((floorNum - 10) * 1.35) + lateExtra + (isEliteFloor ? 6 : 0));
@@ -400,4 +471,5 @@
 
   window.Tickfall.generateFloor = generateFloor;
   window.Tickfall.getBossTypeForFloor = getBossTypeForFloor;
+  window.Tickfall.pickEnemyType = pickEnemyType;
 })();

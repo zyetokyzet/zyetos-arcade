@@ -13,6 +13,7 @@
     Renderer,
     createEnemy,
     generateFloor,
+    pickEnemyType,
     UPGRADE_MAP,
     canOfferUpgrade,
     getCursedTimeCost,
@@ -71,6 +72,34 @@
   const veilSub = document.getElementById("veil-sub");
   const veilTitle = document.getElementById("veil-title");
   const floorClearBanner = document.getElementById("floor-clear-banner");
+  const parallaxUltBanner = document.getElementById("parallax-ult-banner");
+  const ultEyebrow = document.getElementById("ult-eyebrow");
+  const ultTitle = document.getElementById("ult-title");
+  const ultLine = document.getElementById("ult-line");
+  let _ultHideTimer = null;
+  function showParallaxUlt(kind, bossName) {
+    const ULT_DATA = {
+      timestop: { title: "ABSOLUTE STILLNESS", line: '"…HOLD… STILL…!"' },
+      siphon: { title: "HOURGLASS REND", line: '"…YOUR… SECONDS…!"' },
+      warp: { title: "FRACTURE LEAP", line: '"…NO… ESCAPE…!"' },
+      beam: { title: "ECHO SEVER", line: '"…CUT… THROUGH…!"' }
+    };
+    const info = ULT_DATA[kind] || ULT_DATA.timestop;
+    if (audio && typeof audio.playParallaxVoice === "function") audio.playParallaxVoice(kind);
+    if (!parallaxUltBanner) return;
+    parallaxUltBanner.dataset.kind = kind;
+    if (ultEyebrow) ultEyebrow.textContent = bossName || "PARALLAX";
+    if (ultTitle) ultTitle.textContent = info.title;
+    if (ultLine) ultLine.textContent = info.line;
+    parallaxUltBanner.classList.remove("hidden", "is-showing");
+    void parallaxUltBanner.offsetWidth;
+    parallaxUltBanner.classList.add("is-showing");
+    if (_ultHideTimer) clearTimeout(_ultHideTimer);
+    _ultHideTimer = setTimeout(() => {
+      parallaxUltBanner.classList.remove("is-showing");
+      parallaxUltBanner.classList.add("hidden");
+    }, 1500);
+  }
 
   const continueBtn = document.getElementById("continue-btn");
   const menuContinueHint = document.getElementById("menu-continue-hint");
@@ -223,6 +252,10 @@
       lastCursedFloor: typeof state.lastCursedFloor === "number" ? state.lastCursedFloor : -99,
       lastRelicFloor: typeof state.lastRelicFloor === "number" ? state.lastRelicFloor : -99,
       lastMythicFloor: typeof state.lastMythicFloor === "number" ? state.lastMythicFloor : -99,
+      parallaxDefeats: state.parallaxDefeats || 0,
+      parallaxNextFloor: typeof state.parallaxNextFloor === "number" ? state.parallaxNextFloor : 101,
+      parallaxActive: state.parallaxActive ? { ...state.parallaxActive } : null,
+      beyondChasers: Array.isArray(state.beyondChasers) ? state.beyondChasers.slice(0, 6) : [],
       savedAt: Date.now()
     });
   }
@@ -484,7 +517,7 @@
       bossHud.classList.add("hidden");
     }
 
-    const gatePaused = state.room.gateOpen;
+    const gatePaused = state.room.gateOpen && !state.room.isBeyond;
     const frozen = state.freezeTime > 0 && !gatePaused;
     timerFrame.classList.toggle("critical", !gatePaused && !frozen && t <= 10 && !state.gameOver);
     timerFrame.classList.toggle("warning", !gatePaused && !frozen && t > 10 && t <= 20 && !state.gameOver);
@@ -661,6 +694,37 @@
     );
   }
 
+  function spawnParallaxEnemy(x, y, phaseNum, carryHpRatio) {
+    const ROMAN_P = ["I", "II", "III", "IV", "V"];
+    const ph = Math.max(1, Math.min(5, phaseNum || 1));
+    const e = createEnemy("boss_parallax", x, y, state.floor, computePlayerPower());
+    e.id = state.nextEnemyId++;
+    e.isParallax = true;
+    e.isRushEnemy = true;
+    e.parallaxPhase = ph;
+    e.name = `PARALLAX · ${ROMAN_P[ph - 1]}`;
+    const hpBoost = 1 + (ph - 1) * 0.32;
+    e.maxHp = Math.round(e.maxHp * hpBoost);
+    e.hp = typeof carryHpRatio === "number" ? Math.max(Math.round(e.maxHp * 0.15), Math.round(e.maxHp * carryHpRatio)) : e.maxHp;
+    e.speed = Math.round(e.speed * (1 + (ph - 1) * 0.08));
+    e.fireCooldown = Math.max(0.45, 0.96 - (ph - 1) * 0.09);
+    e.fireTimer = 0.7;
+    e.dashTimer = 2.6;
+    e.timeStopTimer = Math.max(7.5, 11.5 - (ph - 1) * 0.8);
+    e.siphonTimer = Math.max(6.0, 9.5 - (ph - 1) * 0.7);
+    e.warpTimer = Math.max(11.0, 16.0 - (ph - 1) * 1.0);
+    e.volleyCount = 0;
+    e.mirrorCogs = state.mods.orbitingCogs || 0;
+    e.frozenTime = 0;
+    e.slowTime = 0;
+    e.dashHit = false;
+    e.spawnTimer = 0.65;
+    state.enemies.push(e);
+    audio.playBossSpawn();
+    state.camera.shake = Math.max(state.camera.shake, 11);
+    return e;
+  }
+
   function loadFloor(floorNum) {
     const gen = generateFloor(floorNum);
     state.floor = floorNum;
@@ -672,7 +736,11 @@
     state.popups = []; state.afterimages = []; state.ripples = [];
     state.mines = []; state.lightningArcs = [];
     state.freezeTime = 0; state.chronoDashBuff = 0;
+    state.parallaxFreezeTime = 0;
     state.bufferReady = state.mods.timeBuffer > 0;
+    state.beyondSpawnTimer = 1.6;
+    state.beyondSpawned = 0;
+    state.room.clearedOnce = false;
     floorClearBanner.classList.add("hidden");
     upgradeOverlay.classList.add("hidden");
     state.draftOpen = false;
@@ -696,6 +764,35 @@
         addPopup(0, -180, enemy.name, "#ff8a6b", 1.8);
       }
     }
+    // Cross-floor chasing: Beyond Time exit rush opponents & PARALLAX follow you!
+    if (state.room.isBeyond) {
+      if (state.parallaxActive && floorNum < 400) {
+        const pa = state.parallaxActive;
+        const pEnemy = spawnParallaxEnemy(0, state.room.height * 0.5 - 38, pa.phase, pa.hpRatio);
+        addPopup(0, -140, `${pEnemy.name} FOLLOWS!`, "#e11d48", 1.55);
+      }
+      if (Array.isArray(state.beyondChasers) && state.beyondChasers.length > 0) {
+        const count = Math.min(6, state.beyondChasers.length);
+        for (let ci = 0; ci < count; ci++) {
+          const cType = state.beyondChasers[ci];
+          const sx = (Math.random() - 0.5) * Math.min(260, state.room.width * 0.4);
+          const sy = state.room.height * 0.5 - 42;
+          const chaser = createEnemy(cType, sx, sy, floorNum, computePlayerPower());
+          chaser.id = state.nextEnemyId++;
+          chaser.isRushEnemy = true;
+          chaser.frozenTime = 0;
+          chaser.slowTime = 0;
+          chaser.dashHit = false;
+          chaser.spawnTimer = 0.55;
+          state.enemies.push(chaser);
+        }
+        addPopup(0, -90, `+${count} CHASERS!`, "#0284c7", 1.2);
+        state.beyondChasers = [];
+      }
+    } else {
+      state.parallaxActive = null;
+      state.beyondChasers = [];
+    }
     persistRunState();
     if (!state.room.isBossFloor) {
       const label = state.room.isEliteFloor ? `FLOOR ${floorNum} · SANCTUM` : `FLOOR ${floorNum}`;
@@ -704,11 +801,56 @@
     updateHud();
   }
 
+  function parallaxWarpFloor(e) {
+    if (state.transitioning || state.draftOpen || state.gameOver) return;
+    let delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 10));
+    let target = state.floor + delta;
+    if (target < 101) { delta = Math.abs(delta); target = Math.min(399, state.floor + delta); }
+    if (target >= 400) { delta = -Math.abs(delta); target = Math.max(101, state.floor + delta); }
+    if (target === state.floor) return;
+    state.transitioning = true;
+    state.mouseDown = false;
+    state.parallaxFreezeTime = 0;
+    state.parallaxActive = {
+      phase: e.parallaxPhase || 1,
+      hpRatio: Math.max(0.15, Math.min(1, e.hp / Math.max(1, e.maxHp)))
+    };
+    const chasers = state.enemies.filter((en) => en && en.isRushEnemy && !en.isParallax && en.hp > 0).slice(0, 4);
+    state.beyondChasers = chasers.map((en) => en.type);
+    showParallaxUlt("warp", e.name);
+    audio.playDescend();
+    veilSub.textContent = `PARALLAX WARP (${delta > 0 ? "+" : ""}${delta})`;
+    veilTitle.textContent = `FLOOR ${target}`;
+    floorVeil.classList.add("beyond-veil", "glitch-active", "active");
+    setTimeout(() => {
+      loadFloor(target);
+      floorVeil.classList.remove("active", "beyond-veil", "glitch-active");
+      setTimeout(() => { state.transitioning = false; }, 220);
+    }, 650);
+  }
+
   function descendToNextFloor() {
     if (state.transitioning) return;
     state.transitioning = true; state.mouseDown = false;
     audio.playDescend();
     const nextFloor = state.floor + 1;
+    // Capture live PARALLAX & exit-rush enemies so they chase you into the next floor!
+    if (state.room && state.room.isBeyond) {
+      const liveParallax = state.enemies.find((en) => en && en.isParallax && en.hp > 0);
+      if (liveParallax && nextFloor < 400) {
+        state.parallaxActive = {
+          phase: liveParallax.parallaxPhase || 1,
+          hpRatio: Math.max(0.15, Math.min(1, liveParallax.hp / Math.max(1, liveParallax.maxHp)))
+        };
+      } else if (!liveParallax) {
+        state.parallaxActive = null;
+      }
+      const chasers = state.enemies.filter((en) => en && en.isRushEnemy && !en.isParallax && en.hp > 0).slice(0, 6);
+      state.beyondChasers = chasers.map((en) => en.type);
+    } else {
+      state.parallaxActive = null;
+      state.beyondChasers = [];
+    }
     const enteringBeyond = nextFloor === 101;
     if (enteringBeyond) {
       veilSub.textContent = "WELCOME TO";
@@ -737,7 +879,7 @@
     save.runsPlayed = (save.runsPlayed || 0) + 1;
     writeSave(save);
     state.started = true; state.paused = false; state.gameOver = false; state.modalOpen = false; state.transitioning = false;
-    state.draftOpen = false; state.buildOpen = false; state.shopOpen = false; state.shopUnlocked = false; state.shopCooldowns = {}; state.shopBuys = {}; state.lastCursedFloor = -99; state.lastRelicFloor = -99; state.lastMythicFloor = -99; state.activeBeam = null; state.workshopOpen = false; state.draftChoices = [];
+    state.draftOpen = false; state.buildOpen = false; state.shopOpen = false; state.shopUnlocked = false; state.shopCooldowns = {}; state.shopBuys = {}; state.lastCursedFloor = -99; state.lastRelicFloor = -99; state.lastMythicFloor = -99; state.parallaxDefeats = 0; state.parallaxNextFloor = 101; state.parallaxActive = null; state.beyondChasers = []; state.activeBeam = null; state.workshopOpen = false; state.draftChoices = [];
     state.ownedUpgrades = {}; state.mods = combineMods({});
     state.freezeTime = 0; state.chronoDashBuff = 0; state.shotCount = 0;
     state.hitStreak = 0; state.killStreak = 0; state.momentumTimer = 0;
@@ -770,6 +912,10 @@
     state.lastCursedFloor = typeof savedRun.lastCursedFloor === "number" ? savedRun.lastCursedFloor : -99;
     state.lastRelicFloor = typeof savedRun.lastRelicFloor === "number" ? savedRun.lastRelicFloor : -99;
     state.lastMythicFloor = typeof savedRun.lastMythicFloor === "number" ? savedRun.lastMythicFloor : -99;
+    state.parallaxDefeats = savedRun.parallaxDefeats || 0;
+    state.parallaxNextFloor = typeof savedRun.parallaxNextFloor === "number" ? savedRun.parallaxNextFloor : 101;
+    state.parallaxActive = savedRun.parallaxActive ? { ...savedRun.parallaxActive } : null;
+    state.beyondChasers = Array.isArray(savedRun.beyondChasers) ? savedRun.beyondChasers.slice(0, 6) : [];
     state.activeBeam = null;
     state.ownedUpgrades = { ...savedRun.ownedUpgrades };
     state.mods = combineMods(state.ownedUpgrades);
@@ -882,7 +1028,7 @@
 
   function damagePlayer(penalty) {
     const p = state.player;
-    if (p.invulnTime > 0 || p.dashTime > 0 || state.gameOver || state.room.gateOpen) return;
+    if (p.invulnTime > 0 || p.dashTime > 0 || state.gameOver || (state.room.gateOpen && !state.room.isBeyond)) return;
     if (state.bufferReady) {
       state.bufferReady = false;
       p.invulnTime = 0.9 + state.mods.invulnBonus;
@@ -1053,7 +1199,15 @@
         state.camera.shake = Math.max(state.camera.shake, 18);
         burstParticles(e.x, e.y, 48, "#f2c14e", "#2ee6c5", 90, 340);
         state.ripples.push({ x: e.x, y: e.y, radius: 20, maxRadius: 210, life: 0.65, maxLife: 0.65, color: "#ffe18a" });
-        addPopup(e.x, e.y - 42, "BOSS DEFEATED!", "#ffe18a", 1.5);
+        if (e.isParallax) {
+          state.parallaxDefeats = (state.parallaxDefeats || 0) + 1;
+          state.parallaxNextFloor = state.floor + 30 + Math.floor(Math.random() * 6);
+          state.parallaxActive = null;
+          addPopup(e.x, e.y - 42, `${e.name} SHATTERED!`, "#0284c7", 1.65);
+          addPopup(e.x, e.y - 68, `NEXT ENCOUNTER: F${state.parallaxNextFloor}+`, "#ffe18a", 1.15);
+        } else {
+          addPopup(e.x, e.y - 42, "BOSS DEFEATED!", "#ffe18a", 1.5);
+        }
       } else {
         if (processed <= 4) audio.playEnemyKill();
         state.hitStop = Math.max(state.hitStop, 0.025);
@@ -1653,6 +1807,7 @@
     if (state.lightningArcs.length > 18) state.lightningArcs.splice(0, state.lightningArcs.length - 18);
 
     if (state.freezeTime > 0) state.freezeTime = Math.max(0, state.freezeTime - dt);
+    if (state.parallaxFreezeTime > 0) state.parallaxFreezeTime = Math.max(0, state.parallaxFreezeTime - dt);
     if (state.chronoDashBuff > 0) state.chronoDashBuff = Math.max(0, state.chronoDashBuff - dt);
     if (state.activeBeam && state.activeBeam.life > 0) {
       state.activeBeam.life = Math.max(0, state.activeBeam.life - dt);
@@ -1691,7 +1846,7 @@
     }
 
     const worldFrozen = state.freezeTime > 0;
-    if (!state.room.gateOpen && !worldFrozen) {
+    if ((!state.room.gateOpen || state.room.isBeyond) && !worldFrozen) {
       state.elapsed += dt;
       state.timeLeft = Math.max(0, state.timeLeft - dt * state.mods.drainRate);
       if (state.timeLeft <= 0) { triggerGameOver(); return; }
@@ -1704,8 +1859,12 @@
 
     const p = state.player;
     const m = state.mods;
-    const { mx, my } = getMoveInput();
+    const pFrozen = state.parallaxFreezeTime > 0;
+    const rawMove = getMoveInput();
+    const mx = pFrozen ? 0 : rawMove.mx;
+    const my = pFrozen ? 0 : rawMove.my;
     const isMoving = mx !== 0 || my !== 0;
+    if (pFrozen) { p.vx = 0; p.vy = 0; p.dashTime = 0; }
 
     if (p.dashCooldown > 0) {
       const cdRate = 1 + (isMoving ? m.kineticDash : 0);
@@ -1718,14 +1877,16 @@
     if (touchDashBtn) touchDashBtn.classList.toggle("on-cooldown", p.dashCooldown > 0);
 
     const viewScale = renderer.viewScale || 1;
-    if (state.touchAim.active && state.touchAim.mag > 0.14) {
-      p.angle = Math.atan2(state.touchAim.dy, state.touchAim.dx);
-      if (p.fireTimer <= 0) fireBullet();
-    } else if (state.mouseDown || state.lastInputMode === "mouse") {
-      const wmx = (state.mouseScreen.x - renderer.width * 0.5) / viewScale + state.camera.x;
-      const wmy = (state.mouseScreen.y - renderer.height * 0.5) / viewScale + state.camera.y;
-      p.angle = Math.atan2(wmy - p.y, wmx - p.x);
-      if (state.mouseDown && p.fireTimer <= 0) fireBullet();
+    if (!pFrozen) {
+      if (state.touchAim.active && state.touchAim.mag > 0.14) {
+        p.angle = Math.atan2(state.touchAim.dy, state.touchAim.dx);
+        if (p.fireTimer <= 0) fireBullet();
+      } else if (state.mouseDown || state.lastInputMode === "mouse") {
+        const wmx = (state.mouseScreen.x - renderer.width * 0.5) / viewScale + state.camera.x;
+        const wmy = (state.mouseScreen.y - renderer.height * 0.5) / viewScale + state.camera.y;
+        p.angle = Math.atan2(wmy - p.y, wmx - p.x);
+        if (state.mouseDown && p.fireTimer <= 0) fireBullet();
+      }
     } else if (isMoving && !state.touchAim.active) {
       p.angle = Math.atan2(my, mx);
     }
@@ -1766,8 +1927,13 @@
     if (bumpedHard) { p.dashTime = 0; state.camera.shake = Math.max(state.camera.shake, 5); audio.playWallBump(); }
 
     if (state.room.gateOpen) {
-      const hh = state.room.height * 0.5;
-      if (Math.abs(p.x) < state.room.gateWidth * 0.45 && p.y <= -hh + p.radius + 14) { descendToNextFloor(); return; }
+      const hw = state.room.width * 0.5, hh = state.room.height * 0.5;
+      const gHalf = (state.room.gateWidth || 118) * 0.45;
+      const exits = state.room.exits || ["north"];
+      const hitNorth = exits.includes("north") && Math.abs(p.x) < gHalf && p.y <= -hh + p.radius + 14;
+      const hitWest = exits.includes("west") && Math.abs(p.y) < gHalf && p.x <= -hw + p.radius + 14;
+      const hitEast = exits.includes("east") && Math.abs(p.y) < gHalf && p.x >= hw - p.radius - 14;
+      if (hitNorth || hitWest || hitEast) { descendToNextFloor(); return; }
     }
 
     if (!state.room.gateOpen && !worldFrozen) {
@@ -1918,8 +2084,10 @@
       if (remove) state.bullets.splice(i, 1);
     }
 
-    if (state.enemies.length === 0 && !state.room.gateOpen) {
+    const nonParallaxAlive = state.enemies.some((en) => en && !en.isParallax && en.hp > 0);
+    if (!nonParallaxAlive && !state.room.gateOpen) {
       state.room.gateOpen = true;
+      state.room.clearedOnce = true;
       state.enemyBullets = [];
       state.freezeTime = 0;
       decrementShopCooldowns();
@@ -1932,10 +2100,52 @@
       persistRunState();
       audio.playGateOpen();
       applyTimeDelta(5.0 + m.clearTimeBonus, 0, -20);
-      addPopup(0, -60, state.room.isBossFloor ? "VAULT CLEARED!" : "FLOOR CLEAR!", "#2ee6c5", 1.2);
+      const clearMsg = state.room.isBeyond
+        ? "3 EXITS OPEN — ESCAPE!"
+        : (state.room.isBossFloor ? "VAULT CLEARED!" : "FLOOR CLEAR!");
+      addPopup(0, -60, clearMsg, state.room.isBeyond ? "#0284c7" : "#2ee6c5", 1.25);
       state.ripples.push({ x: 0, y: -halfH + 14, radius: 18, maxRadius: 110, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
+      if (state.room.isBeyond) {
+        state.ripples.push({ x: -halfW + 14, y: 0, radius: 18, maxRadius: 96, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
+        state.ripples.push({ x: halfW - 14, y: 0, radius: 18, maxRadius: 96, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
+      }
       openUpgradeDraft();
       return;
+    }
+
+    // Beyond Time mechanic: buffed endless exit rush (capped at 18 alive for smooth FPS) + rare PARALLAX hunter (F101-399)
+    if (state.room.isBeyond && state.room.gateOpen && !state.draftOpen && !worldFrozen) {
+      state.beyondSpawnTimer -= dt;
+      if (state.beyondSpawnTimer <= 0 && state.enemies.length < 18 && (state.beyondSpawned || 0) < 250) {
+        const interval = Math.max(0.52, 1.05 - Math.min(0.45, (state.floor - 100) * 0.008));
+        state.beyondSpawnTimer = interval;
+        const exits = state.room.exits || ["north", "west", "east"];
+        const chosen = exits[Math.floor(Math.random() * exits.length)];
+        const sx = chosen === "west" ? -halfW + 30 : chosen === "east" ? halfW - 30 : (Math.random() - 0.5) * 60;
+        const sy = chosen === "north" ? -halfH + 30 : (Math.random() - 0.5) * 60;
+        const canParallax = state.floor < 400
+          && state.floor >= (state.parallaxNextFloor || 101)
+          && !state.parallaxActive
+          && !state.enemies.some((en) => en && en.isParallax);
+        if (canParallax && Math.random() < 0.06) {
+          const nextPhase = ((state.parallaxDefeats || 0) % 5) + 1;
+          const pEnemy = spawnParallaxEnemy(sx, sy, nextPhase, null);
+          addPopup(sx, sy - 34, `${pEnemy.name} ARRIVES!`, "#e11d48", 1.55);
+          state.ripples.push({ x: sx, y: sy, radius: 14, maxRadius: 96, life: 0.5, maxLife: 0.5, color: "#e11d48" });
+        } else {
+          const eType = pickEnemyType ? pickEnemyType(state.floor) : "cogwalker";
+          const spawned = createEnemy(eType, sx, sy, state.floor, computePlayerPower());
+          spawned.id = state.nextEnemyId++;
+          spawned.isRushEnemy = true;
+          spawned.frozenTime = 0;
+          spawned.slowTime = 0;
+          spawned.dashHit = false;
+          spawned.spawnTimer = 0.4;
+          state.enemies.push(spawned);
+          state.beyondSpawned = (state.beyondSpawned || 0) + 1;
+          state.ripples.push({ x: sx, y: sy, radius: 10, maxRadius: 56, life: 0.35, maxLife: 0.35, color: "#0284c7" });
+        }
+      }
     }
 
     for (let i = 0; i < state.enemies.length; i++) {
@@ -2069,6 +2279,82 @@
               const a = state.time * 0.9 + (k * Math.PI * 2) / count;
               const spd = (k % 2 === 0 ? 310 : 210) * m.enemySpeedMult;
               state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, radius: 8, penalty: e.bulletPenalty, life: 4.8, color: k % 2 === 0 ? "#7cf7ff" : "#ff9f68" });
+            }
+          }
+        }
+      } else if (e.type === "boss_parallax") {
+        // Mirror player upgrades & dash aggressively across the arena
+        e.mirrorCogs = m.orbitingCogs || 0;
+        e.dashTimer = (e.dashTimer || 2.6) - effDt;
+        // 1. Time Stop: freezes player movement & firing for a few seconds
+        e.timeStopTimer = (e.timeStopTimer || 10.0) - effDt;
+        if (e.timeStopTimer <= 0 && state.parallaxFreezeTime <= 0) {
+          e.timeStopTimer = Math.max(7.5, 13.0 - (e.parallaxPhase - 1) * 1.0);
+          const stopDur = Math.min(2.6, 1.4 + (e.parallaxPhase - 1) * 0.25);
+          state.parallaxFreezeTime = stopDur;
+          showParallaxUlt("timestop", e.name);
+          state.ripples.push({ x: e.x, y: e.y, radius: 18, maxRadius: 240, life: 0.45, maxLife: 0.45, color: "#e11d48" });
+          addPopup(p.x, p.y - 34, `TIME STOPPED! (${stopDur.toFixed(1)}s)`, "#e11d48", 1.35);
+        }
+        // 2. Time Siphon: periodically steals a chunk of your remaining clock
+        e.siphonTimer = (e.siphonTimer || 8.5) - effDt;
+        if (e.siphonTimer <= 0 && state.timeLeft > 2.0) {
+          e.siphonTimer = Math.max(6.0, 10.0 - (e.parallaxPhase - 1) * 0.75);
+          const chunk = Math.min(state.timeLeft - 1.0, Math.max(4.0, state.timeLeft * 0.10));
+          showParallaxUlt("siphon", e.name);
+          applyTimeDelta(-chunk, p.x, p.y - 14);
+          state.ripples.push({ x: p.x, y: p.y, radius: 14, maxRadius: 92, life: 0.4, maxLife: 0.4, color: "#e11d48" });
+          addPopup(e.x, e.y - 32, `SIPHON -${chunk.toFixed(1)}s (-10%)`, "#e11d48", 1.25);
+        }
+        // 3. Floor Warp: drags you up or down ±1 to ±10 floors inside Beyond Time
+        e.warpTimer = (e.warpTimer || 14.0) - effDt;
+        if (e.warpTimer <= 0 && !state.transitioning && !state.draftOpen && state.room.isBeyond) {
+          e.warpTimer = Math.max(11.0, 17.0 - (e.parallaxPhase - 1) * 1.1);
+          parallaxWarpFloor(e);
+          continue;
+        }
+        const desired = dist > 230 ? 1 : dist < 110 ? -0.45 : 0;
+        const strafe = Math.sin(state.time * 2.3 + e.id) > 0 ? 1 : -1;
+        e.vx = (dirX * desired - dirY * strafe * 0.58) * e.speed * spdMult;
+        e.vy = (dirY * desired + dirX * strafe * 0.58) * e.speed * spdMult;
+        if (e.dashTimer <= 0) {
+          e.dashTimer = Math.max(1.5, 2.7 - (e.parallaxPhase - 1) * 0.22);
+          const dashSpd = 540 * spdMult;
+          const dashA = e.angle + (Math.random() - 0.5) * 0.7;
+          e.vx = Math.cos(dashA) * dashSpd;
+          e.vy = Math.sin(dashA) * dashSpd;
+          e.x += Math.cos(dashA) * 52;
+          e.y += Math.sin(dashA) * 52;
+          state.ripples.push({ x: e.x, y: e.y, radius: 10, maxRadius: 56, life: 0.3, maxLife: 0.3, color: e.parallaxPhase === 2 ? "#e11d48" : "#0284c7" });
+        }
+        e.fireTimer -= effDt;
+        e.charging = e.fireTimer <= e.telegraphTime;
+        if (e.fireTimer <= 0) {
+          e.fireTimer = e.fireCooldown;
+          e.charging = false;
+          e.volleyCount = (e.volleyCount || 0) + 1;
+          const bolts = Math.min(7, 1 + Math.max(0, m.extraBolts || 0));
+          const spread = bolts > 1 ? 0.16 : 0;
+          const bCol = m.emberRounds > 0 ? "#f97316" : e.parallaxPhase === 2 ? "#e11d48" : e.parallaxPhase === 4 ? "#7c3aed" : "#0284c7";
+          for (let k = 0; k < bolts; k++) {
+            const a = e.angle + (k - (bolts - 1) * 0.5) * spread;
+            const spd = (320 + (e.parallaxPhase - 1) * 18) * m.enemySpeedMult;
+            state.enemyBullets.push({ x: e.x + Math.cos(a) * (e.radius + 6), y: e.y + Math.sin(a) * (e.radius + 6), vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, radius: 7.2, penalty: e.bulletPenalty, life: 4.0, color: bCol });
+          }
+          if (m.rearTurret > 0) {
+            const ra = e.angle + Math.PI;
+            state.enemyBullets.push({ x: e.x + Math.cos(ra) * (e.radius + 6), y: e.y + Math.sin(ra) * (e.radius + 6), vx: Math.cos(ra) * 300 * m.enemySpeedMult, vy: Math.sin(ra) * 300 * m.enemySpeedMult, radius: 7, penalty: e.bulletPenalty, life: 3.6, color: bCol });
+          }
+          if (m.chronoBeam > 0 && e.volleyCount % 3 === 0) {
+            const bx2 = e.x + Math.cos(e.angle) * 760;
+            const by2 = e.y + Math.sin(e.angle) * 760;
+            showParallaxUlt("beam", e.name);
+            state.activeBeam = { x1: e.x, y1: e.y, x2: bx2, y2: by2, width: 14, life: 0.16, maxLife: 0.16 };
+            if (dist < 620) {
+              const px2 = p.x - e.x, py2 = p.y - e.y;
+              const proj = px2 * Math.cos(e.angle) + py2 * Math.sin(e.angle);
+              const perp = Math.abs(px2 * -Math.sin(e.angle) + py2 * Math.cos(e.angle));
+              if (proj > 0 && perp < p.radius + 10) damagePlayer(e.bulletPenalty * 1.15);
             }
           }
         }

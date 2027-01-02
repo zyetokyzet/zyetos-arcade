@@ -239,6 +239,79 @@
       osc.start(now); osc.stop(now + 0.45);
     }
 
+    playParallaxVoice(kind) {
+      if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      const presets = {
+        timestop: { f1: 290, f2: 118, dur: 0.62, fm1: 860, fm2: 310, gain: 0.16, pulses: 1 },
+        siphon: { f1: 210, f2: 145, dur: 0.52, fm1: 620, fm2: 980, gain: 0.15, pulses: 2 },
+        warp: { f1: 165, f2: 410, dur: 0.58, fm1: 420, fm2: 1120, gain: 0.15, pulses: 1 },
+        beam: { f1: 240, f2: 520, dur: 0.42, fm1: 720, fm2: 1280, gain: 0.14, pulses: 1 }
+      };
+      const pr = presets[kind] || presets.timestop;
+      // Muffled master low-pass so it sounds like a distant distorted scream
+      const muffle = this.ctx.createBiquadFilter();
+      muffle.type = "lowpass";
+      muffle.frequency.setValueAtTime(1150, now);
+      muffle.Q.value = 1.6;
+      const master = this.ctx.createGain();
+      master.gain.setValueAtTime(pr.gain, now);
+      muffle.connect(master);
+      master.connect(this.ctx.destination);
+
+      const count = pr.pulses || 1;
+      for (let i = 0; i < count; i++) {
+        const t0 = now + i * (pr.dur * 0.52);
+        const seg = pr.dur / count;
+        // Vocal cord sawtooth
+        const osc = this.ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(pr.f1, t0);
+        osc.frequency.exponentialRampToValueAtTime(pr.f2, t0 + seg);
+        // Subtle pitch wobble (scream vibrato)
+        const lfo = this.ctx.createOscillator();
+        const lfoG = this.ctx.createGain();
+        lfo.frequency.value = kind === "warp" ? 19 : 13;
+        lfoG.gain.value = 26;
+        lfo.connect(lfoG);
+        lfoG.connect(osc.frequency);
+        // Formant bandpass filter
+        const fmt = this.ctx.createBiquadFilter();
+        fmt.type = "bandpass";
+        fmt.frequency.setValueAtTime(pr.fm1, t0);
+        fmt.frequency.exponentialRampToValueAtTime(pr.fm2, t0 + seg);
+        fmt.Q.value = 4.2;
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(0.95, t0 + 0.045);
+        env.gain.exponentialRampToValueAtTime(0.0001, t0 + seg);
+        osc.connect(fmt);
+        fmt.connect(env);
+        env.connect(muffle);
+        osc.start(t0); lfo.start(t0);
+        osc.stop(t0 + seg + 0.03); lfo.stop(t0 + seg + 0.03);
+      }
+
+      // Breath/rasp noise layer for screaming texture
+      const nLen = Math.floor(this.ctx.sampleRate * pr.dur);
+      const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / nLen);
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+      const nFmt = this.ctx.createBiquadFilter();
+      nFmt.type = "bandpass";
+      nFmt.frequency.setValueAtTime(pr.fm1 * 0.85, now);
+      nFmt.Q.value = 2.4;
+      const nEnv = this.ctx.createGain();
+      nEnv.gain.setValueAtTime(0.26, now);
+      nEnv.gain.exponentialRampToValueAtTime(0.0001, now + pr.dur);
+      noise.connect(nFmt);
+      nFmt.connect(nEnv);
+      nEnv.connect(muffle);
+      noise.start(now);
+    }
+
     playBossDefeat() {
       if (this.muted || !this.ctx || this.ctx.state !== "running") return;
       const now = this.ctx.currentTime;

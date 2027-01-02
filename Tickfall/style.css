@@ -1851,10 +1851,19 @@ body.is-beyond .icon-btn,
 body.is-beyond .timer-frame,
 body.is-beyond .boss-hud,
 body.is-beyond .version-badge {
-  background: rgba(248, 250, 252, 0.88);
+  background: rgba(248, 250, 252, 0.94);
   border-color: rgba(15, 23, 42, 0.28);
   color: #0f172a;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.is-beyond .hud-controls {
+  background: rgba(248, 250, 252, 0.92);
+  border-color: rgba(15, 23, 42, 0.24);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 body.is-beyond .hud-label,
@@ -1901,4 +1910,69 @@ body.is-beyond .floor-clear-banner {
   background: rgba(15, 23, 42, 0.92);
   color: #f8fafc;
   border-color: #0f172a;
+}
+
+/* Parallax Ultimate Move Cut-In Banner */
+@keyframes ult-slam-in {
+  0% { opacity: 0; transform: translate(-50%, -18px) skewX(-12deg) scaleX(1.18); }
+  14% { opacity: 1; transform: translate(-50%, 0) skewX(-10deg) scaleX(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) skewX(-10deg) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) skewX(-10deg) scaleX(0.96); }
+}
+
+.parallax-ult-banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, 0) skewX(-10deg);
+  z-index: 45;
+  pointer-events: none;
+  width: min(560px, 90vw);
+  --ult-accent: #e11d48;
+}
+
+.parallax-ult-banner.is-showing {
+  animation: ult-slam-in 1.45s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+}
+
+.parallax-ult-banner[data-kind="timestop"] { --ult-accent: #e11d48; }
+.parallax-ult-banner[data-kind="siphon"] { --ult-accent: #d97706; }
+.parallax-ult-banner[data-kind="warp"] { --ult-accent: #7c3aed; }
+.parallax-ult-banner[data-kind="beam"] { --ult-accent: #0284c7; }
+
+.ult-bar {
+  background: linear-gradient(90deg, rgba(9, 12, 18, 0.95) 0%, rgba(15, 23, 42, 0.92) 80%, rgba(9, 12, 18, 0.85) 100%);
+  border-top: 2.5px solid var(--ult-accent);
+  border-bottom: 2.5px solid var(--ult-accent);
+  border-left: 8px solid var(--ult-accent);
+  padding: 12px 26px 12px 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.ult-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  color: var(--ult-accent);
+  margin-bottom: 2px;
+  text-transform: uppercase;
+}
+
+.ult-title {
+  font-size: clamp(20px, 3.4vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #f8fafc;
+  text-transform: uppercase;
+  line-height: 1.08;
+}
+
+.ult-line {
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(226, 232, 240, 0.86);
+  margin-top: 4px;
 }

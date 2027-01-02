@@ -322,14 +322,14 @@
       isBoss: true,
       isBeyondBoss: true,
       radius: 52,
-      hp: 7400,
-      speed: 112,
-      timeReward: 48.0,
-      contactPenalty: 17.5,
-      bulletPenalty: 11.5,
-      fireCooldown: 1.15,
-      telegraphTime: 0.34,
-      gears: 95,
+      hp: 10200,
+      speed: 128,
+      timeReward: 52.0,
+      contactPenalty: 22.0,
+      bulletPenalty: 14.5,
+      fireCooldown: 0.92,
+      telegraphTime: 0.28,
+      gears: 120,
       color: "#1b2230",
       coreColor: "#e11d48"
     },
@@ -339,14 +339,14 @@
       isBoss: true,
       isBeyondBoss: true,
       radius: 54,
-      hp: 8200,
-      speed: 120,
-      timeReward: 52.0,
-      contactPenalty: 18.0,
-      bulletPenalty: 12.0,
-      fireCooldown: 1.08,
-      telegraphTime: 0.32,
-      gears: 105,
+      hp: 11800,
+      speed: 136,
+      timeReward: 56.0,
+      contactPenalty: 23.0,
+      bulletPenalty: 15.5,
+      fireCooldown: 0.86,
+      telegraphTime: 0.26,
+      gears: 135,
       color: "#0f172a",
       coreColor: "#0284c7"
     },
@@ -356,16 +356,34 @@
       isBoss: true,
       isBeyondBoss: true,
       radius: 56,
-      hp: 9200,
-      speed: 116,
-      timeReward: 56.0,
-      contactPenalty: 19.0,
-      bulletPenalty: 12.5,
-      fireCooldown: 1.02,
-      telegraphTime: 0.3,
-      gears: 120,
+      hp: 13600,
+      speed: 134,
+      timeReward: 62.0,
+      contactPenalty: 24.5,
+      bulletPenalty: 16.5,
+      fireCooldown: 0.8,
+      telegraphTime: 0.25,
+      gears: 155,
       color: "#2e1065",
       coreColor: "#d97706"
+    },
+    boss_parallax: {
+      id: "boss_parallax",
+      name: "PARALLAX · I",
+      isBoss: true,
+      isBeyondBoss: true,
+      isParallax: true,
+      radius: 30,
+      hp: 6800,
+      speed: 175,
+      timeReward: 42.0,
+      contactPenalty: 16.0,
+      bulletPenalty: 10.5,
+      fireCooldown: 0.95,
+      telegraphTime: 0.25,
+      gears: 130,
+      color: "#0f172a",
+      coreColor: "#0284c7"
     },
     boss_white_deadline: {
       id: "boss_white_deadline",
@@ -373,14 +391,14 @@
       isBoss: true,
       isBeyondBoss: true,
       radius: 58,
-      hp: 10800,
-      speed: 124,
-      timeReward: 65.0,
-      contactPenalty: 20.0,
-      bulletPenalty: 13.5,
-      fireCooldown: 0.96,
-      telegraphTime: 0.28,
-      gears: 140,
+      hp: 16500,
+      speed: 144,
+      timeReward: 72.0,
+      contactPenalty: 27.0,
+      bulletPenalty: 18.0,
+      fireCooldown: 0.74,
+      telegraphTime: 0.23,
+      gears: 185,
       color: "#090b10",
       coreColor: "#ff1e56"
     }
@@ -412,10 +430,14 @@
       hpMult *= 1 + power * 0.06 * linkFactor;
       penBonus += Math.min(14.0, power * 0.35 * linkFactor);
     }
+    if (floorScale > 100 && (isBoss || isSubBoss)) {
+      hpMult *= 1.28;
+      penBonus += 3.5;
+    }
 
     const maxHp = Math.round(def.hp * hpMult);
     const baseCd = def.fireCooldown || 2.0;
-    const cdFloor = floorScale >= 30 ? 0.42 : 0.58;
+    const cdFloor = floorScale > 100 ? 0.34 : floorScale >= 30 ? 0.42 : 0.58;
     const cdMult = Math.max(cdFloor, 1 - Math.max(0, floorScale - 8) * 0.021);
 
     return {
