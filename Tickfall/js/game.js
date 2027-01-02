@@ -709,10 +709,11 @@
     e.speed = Math.round(e.speed * (1 + (ph - 1) * 0.08));
     e.fireCooldown = Math.max(0.45, 0.96 - (ph - 1) * 0.09);
     e.fireTimer = 0.7;
-    e.dashTimer = 2.6;
-    e.timeStopTimer = Math.max(7.5, 11.5 - (ph - 1) * 0.8);
-    e.siphonTimer = Math.max(6.0, 9.5 - (ph - 1) * 0.7);
-    e.warpTimer = Math.max(11.0, 16.0 - (ph - 1) * 1.0);
+    e.dashTimer = 1.6;
+    e.timeStopTimer = Math.max(4.5, 7.5 - (ph - 1) * 0.6);
+    e.siphonTimer = Math.max(3.8, 6.2 - (ph - 1) * 0.5);
+    e.warpTimer = Math.max(6.5, 10.5 - (ph - 1) * 0.8);
+    e.pendingOpener = typeof carryHpRatio !== "number";
     e.volleyCount = 0;
     e.mirrorCogs = state.mods.orbitingCogs || 0;
     e.frozenTime = 0;
@@ -770,6 +771,10 @@
         const pa = state.parallaxActive;
         const pEnemy = spawnParallaxEnemy(0, state.room.height * 0.5 - 38, pa.phase, pa.hpRatio);
         addPopup(0, -140, `${pEnemy.name} FOLLOWS!`, "#e11d48", 1.55);
+      } else if (floorNum === 130) {
+        const nextPhase = ((state.parallaxDefeats || 0) % 5) + 1;
+        const pEnemy = spawnParallaxEnemy(0, -Math.min(180, state.room.height * 0.25), nextPhase, null);
+        addPopup(0, -140, `${pEnemy.name} GUARANTEED!`, "#e11d48", 1.65);
       }
       if (Array.isArray(state.beyondChasers) && state.beyondChasers.length > 0) {
         const count = Math.min(6, state.beyondChasers.length);
@@ -2285,21 +2290,46 @@
       } else if (e.type === "boss_parallax") {
         // Mirror player upgrades & dash aggressively across the arena
         e.mirrorCogs = m.orbitingCogs || 0;
-        e.dashTimer = (e.dashTimer || 2.6) - effDt;
+        // Always activate one random signature skill when first spawning in
+        if (e.pendingOpener && !state.transitioning && !state.draftOpen) {
+          e.pendingOpener = false;
+          const pool = ["timestop", "siphon", "warp"];
+          const opener = pool[Math.floor(Math.random() * pool.length)];
+          if (opener === "timestop") {
+            e.timeStopTimer = Math.max(4.5, 8.0 - (e.parallaxPhase - 1) * 0.7);
+            const stopDur = Math.min(2.6, 1.4 + (e.parallaxPhase - 1) * 0.25);
+            state.parallaxFreezeTime = stopDur;
+            showParallaxUlt("timestop", e.name);
+            state.ripples.push({ x: e.x, y: e.y, radius: 18, maxRadius: 240, life: 0.45, maxLife: 0.45, color: "#e11d48" });
+            addPopup(p.x, p.y - 34, `TIME STOPPED! (${stopDur.toFixed(1)}s)`, "#e11d48", 1.35);
+          } else if (opener === "siphon" && state.timeLeft > 2.0) {
+            e.siphonTimer = Math.max(3.8, 6.5 - (e.parallaxPhase - 1) * 0.55);
+            const chunk = Math.min(state.timeLeft - 1.0, Math.max(4.0, state.timeLeft * 0.10));
+            showParallaxUlt("siphon", e.name);
+            applyTimeDelta(-chunk, p.x, p.y - 14);
+            state.ripples.push({ x: p.x, y: p.y, radius: 14, maxRadius: 92, life: 0.4, maxLife: 0.4, color: "#e11d48" });
+            addPopup(e.x, e.y - 32, `SIPHON -${chunk.toFixed(1)}s (-10%)`, "#e11d48", 1.25);
+          } else if (state.room.isBeyond) {
+            e.warpTimer = Math.max(6.5, 10.5 - (e.parallaxPhase - 1) * 0.8);
+            parallaxWarpFloor(e);
+            continue;
+          }
+        }
+        e.dashTimer = (e.dashTimer || 1.6) - effDt;
         // 1. Time Stop: freezes player movement & firing for a few seconds
-        e.timeStopTimer = (e.timeStopTimer || 10.0) - effDt;
+        e.timeStopTimer = (e.timeStopTimer || 6.5) - effDt;
         if (e.timeStopTimer <= 0 && state.parallaxFreezeTime <= 0) {
-          e.timeStopTimer = Math.max(7.5, 13.0 - (e.parallaxPhase - 1) * 1.0);
+          e.timeStopTimer = Math.max(4.5, 8.0 - (e.parallaxPhase - 1) * 0.7);
           const stopDur = Math.min(2.6, 1.4 + (e.parallaxPhase - 1) * 0.25);
           state.parallaxFreezeTime = stopDur;
           showParallaxUlt("timestop", e.name);
           state.ripples.push({ x: e.x, y: e.y, radius: 18, maxRadius: 240, life: 0.45, maxLife: 0.45, color: "#e11d48" });
           addPopup(p.x, p.y - 34, `TIME STOPPED! (${stopDur.toFixed(1)}s)`, "#e11d48", 1.35);
         }
-        // 2. Time Siphon: periodically steals a chunk of your remaining clock
-        e.siphonTimer = (e.siphonTimer || 8.5) - effDt;
+        // 2. Time Siphon: periodically steals 10% of your remaining clock
+        e.siphonTimer = (e.siphonTimer || 5.2) - effDt;
         if (e.siphonTimer <= 0 && state.timeLeft > 2.0) {
-          e.siphonTimer = Math.max(6.0, 10.0 - (e.parallaxPhase - 1) * 0.75);
+          e.siphonTimer = Math.max(3.8, 6.5 - (e.parallaxPhase - 1) * 0.55);
           const chunk = Math.min(state.timeLeft - 1.0, Math.max(4.0, state.timeLeft * 0.10));
           showParallaxUlt("siphon", e.name);
           applyTimeDelta(-chunk, p.x, p.y - 14);
@@ -2307,9 +2337,9 @@
           addPopup(e.x, e.y - 32, `SIPHON -${chunk.toFixed(1)}s (-10%)`, "#e11d48", 1.25);
         }
         // 3. Floor Warp: drags you up or down ±1 to ±10 floors inside Beyond Time
-        e.warpTimer = (e.warpTimer || 14.0) - effDt;
+        e.warpTimer = (e.warpTimer || 8.5) - effDt;
         if (e.warpTimer <= 0 && !state.transitioning && !state.draftOpen && state.room.isBeyond) {
-          e.warpTimer = Math.max(11.0, 17.0 - (e.parallaxPhase - 1) * 1.1);
+          e.warpTimer = Math.max(6.5, 10.5 - (e.parallaxPhase - 1) * 0.8);
           parallaxWarpFloor(e);
           continue;
         }
@@ -2318,7 +2348,7 @@
         e.vx = (dirX * desired - dirY * strafe * 0.58) * e.speed * spdMult;
         e.vy = (dirY * desired + dirX * strafe * 0.58) * e.speed * spdMult;
         if (e.dashTimer <= 0) {
-          e.dashTimer = Math.max(1.5, 2.7 - (e.parallaxPhase - 1) * 0.22);
+          e.dashTimer = Math.max(1.0, 1.85 - (e.parallaxPhase - 1) * 0.16);
           const dashSpd = 540 * spdMult;
           const dashA = e.angle + (Math.random() - 0.5) * 0.7;
           e.vx = Math.cos(dashA) * dashSpd;
