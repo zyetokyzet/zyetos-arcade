@@ -1496,6 +1496,64 @@
 
     .bulk-details[open] summary { margin-bottom: 10px; }
 
+    /* Version badges (hub + per-game) */
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .hub-ver-badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--neon-main);
+      background: rgba(0, 229, 207, 0.1);
+      border: 1px solid rgba(0, 229, 207, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+
+    .poster-ver {
+      display: none;
+    }
+
+    .games-grid:not(.view-list):not(.view-detailed) .poster-ver {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #f3f7ff;
+      background: rgba(5, 6, 8, 0.8);
+      border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      padding: 2px 7px;
+      border-radius: 5px;
+      backdrop-filter: blur(4px);
+    }
+
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin-left: 7px;
+      vertical-align: middle;
+    }
+
     @media (max-width: 780px) {
       .bar-center, .bar-label, .brand-sub, .library-note { display: none; }
       #hub-view { padding: 14px 16px 24px; }
@@ -1515,7 +1573,10 @@
         <div class="brand">
           <div class="brand-logo"><img src="./hub-assets/zyeto-logo.jpg" alt="Zyeto's Arcade logo" /></div>
           <div class="brand-text">
-            <div class="brand-title">Zyeto's Arcade</div>
+            <div class="brand-title-row">
+              <div class="brand-title">Zyeto's Arcade</div>
+              <span id="hub-version-badge" class="hub-ver-badge">v2.4</span>
+            </div>
             <div id="origin-label" class="brand-sub">local library</div>
           </div>
         </div>
@@ -1705,11 +1766,13 @@
   </section>
 
   <script>
+    const HUB_VERSION = "v2.4";
     // Add future games here — cards, switcher pills, shortcuts, and save export update automatically.
     const LIBRARY = [
       {
         id: "emberguard",
         title: "Emberguard",
+        version: "v1.0",
         tagline: "Act I — The Last Coal",
         genre: "Action RPG",
         accent: "#ff6b2b",
@@ -1739,6 +1802,7 @@
       {
         id: "last-lantern",
         title: "Last Lantern",
+        version: "v1.0",
         tagline: "Borrowed Light",
         genre: "Roguelike",
         accent: "#ffc83d",
@@ -1756,6 +1820,8 @@
       {
         id: "tickfall",
         title: "Tickfall",
+        version: "v30",
+        versionProbe: true,
         tagline: "The Endless Deadline",
         genre: "Clockwork Action",
         accent: "#00e5cf",
@@ -1776,6 +1842,7 @@
       {
         id: "crownfront",
         title: "Crownfront",
+        version: "v1.0.0",
         tagline: "Royal Company",
         genre: "Tactical Chess RPG",
         accent: "#ff2e63",
@@ -2037,6 +2104,7 @@
               <div class="poster-wrap" data-launch="${g.id}" title="Play ${g.title}">
                 <img class="poster-img" src="${g.cover || g.banner}" alt="${g.title} cover" loading="lazy" />
                 ${keyNum ? `<span class="poster-key" title="Press ${keyNum} to launch">${keyNum}</span>` : ""}
+                ${g.version ? `<span class="poster-ver" data-ver="${g.id}">${g.version}</span>` : ""}
               </div>
               <div class="card-banner">
                 <img class="banner-img" src="${g.banner}" alt="" loading="lazy" />
@@ -2052,7 +2120,7 @@
               </div>
               <div class="card-body">
                 <div class="card-head">
-                  <h2 class="card-title">${g.title}</h2>
+                  <h2 class="card-title">${g.title}${g.version ? `<span class="ver-pill" data-ver="${g.id}">${g.version}</span>` : ""}</h2>
                   <span class="card-tagline">${g.tagline}</span>
                 </div>
                 <p class="card-desc">${g.description}</p>
@@ -2152,12 +2220,26 @@
     }
 
     async function checkAvailability() {
+      const hubVerEl = document.getElementById("hub-version-badge");
+      if (hubVerEl) hubVerEl.textContent = HUB_VERSION;
       if (window.location.protocol === "file:") return;
       let changed = false;
       for (const g of LIBRARY) {
+        const cleanUrl = g.url.split("?")[0];
         try {
-          const res = await fetch(g.url.split("?")[0], { method: "HEAD", cache: "no-store" });
-          if (!res.ok) throw new Error(res.status);
+          if (g.versionProbe) {
+            const res = await fetch(`${cleanUrl}?_v=${Date.now()}`, { cache: "no-store" });
+            if (!res.ok) throw new Error(res.status);
+            const html = await res.text();
+            const match = html.match(/id="(?:menu-version|version-badge)"[^>]*>([^<]+)</i);
+            if (match && match[1].trim() && match[1].trim() !== g.version) {
+              g.version = match[1].trim();
+              changed = true;
+            }
+          } else {
+            const res = await fetch(cleanUrl, { method: "HEAD", cache: "no-store" });
+            if (!res.ok) throw new Error(res.status);
+          }
           if (offlineGames.delete(g.id)) changed = true;
         } catch {
           if (!offlineGames.has(g.id)) {
