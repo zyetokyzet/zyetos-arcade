@@ -2392,6 +2392,11 @@
       } catch {}
     }
 
+    function bustCache(url) {
+      const sep = url.includes("?") ? "&" : "?";
+      return `${url}${sep}_v=${Date.now()}`;
+    }
+
     function launchGame(id, updateHash = true) {
       const game = GAME_MAP[id];
       if (!game) return;
@@ -2410,7 +2415,7 @@
       playerView.classList.remove("hidden");
 
       gameFrame.title = game.title;
-      gameFrame.src = game.url;
+      gameFrame.src = bustCache(game.url);
       btnStandalone.href = game.url;
       document.title = `${game.title} — Zyeto's Arcade`;
 
@@ -2450,7 +2455,7 @@
     stage.addEventListener("click", focusGame);
     btnHome.addEventListener("click", () => returnToHub());
     btnReload.addEventListener("click", () => {
-      if (activeGame) gameFrame.src = GAME_MAP[activeGame].url;
+      if (activeGame) gameFrame.src = bustCache(GAME_MAP[activeGame].url);
     });
     btnFullscreen.addEventListener("click", () => {
       if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
