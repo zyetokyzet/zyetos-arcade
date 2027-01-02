@@ -771,10 +771,6 @@
         const pa = state.parallaxActive;
         const pEnemy = spawnParallaxEnemy(0, state.room.height * 0.5 - 38, pa.phase, pa.hpRatio);
         addPopup(0, -140, `${pEnemy.name} FOLLOWS!`, "#e11d48", 1.55);
-      } else if (floorNum === 130) {
-        const nextPhase = ((state.parallaxDefeats || 0) % 5) + 1;
-        const pEnemy = spawnParallaxEnemy(0, -Math.min(180, state.room.height * 0.25), nextPhase, null);
-        addPopup(0, -140, `${pEnemy.name} GUARANTEED!`, "#e11d48", 1.65);
       }
       if (Array.isArray(state.beyondChasers) && state.beyondChasers.length > 0) {
         const count = Math.min(6, state.beyondChasers.length);
@@ -2113,6 +2109,20 @@
       if (state.room.isBeyond) {
         state.ripples.push({ x: -halfW + 14, y: 0, radius: 18, maxRadius: 96, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
         state.ripples.push({ x: halfW - 14, y: 0, radius: 18, maxRadius: 96, life: 0.55, maxLife: 0.55, color: "#2ee6c5" });
+        // Guaranteed PARALLAX ambush right after the Floor 130 boss fight!
+        const hasParallax = state.enemies.some((en) => en && en.isParallax && en.hp > 0);
+        if (!hasParallax && state.floor === 130) {
+          const nextPhase = ((state.parallaxDefeats || 0) % 5) + 1;
+          const pEnemy = spawnParallaxEnemy(0, -Math.min(180, halfH * 0.45), nextPhase, null);
+          addPopup(0, -140, `${pEnemy.name} AMBUSH!`, "#e11d48", 1.75);
+          state.ripples.push({ x: pEnemy.x, y: pEnemy.y, radius: 18, maxRadius: 140, life: 0.6, maxLife: 0.6, color: "#e11d48" });
+        } else if (!hasParallax && state.room.isBossFloor && state.floor < 400 && state.floor >= (state.parallaxNextFloor || 101) && Math.random() < 0.25) {
+          const nextPhase = ((state.parallaxDefeats || 0) % 5) + 1;
+          const pEnemy = spawnParallaxEnemy(0, -Math.min(180, halfH * 0.45), nextPhase, null);
+          addPopup(0, -140, `${pEnemy.name} ARRIVES!`, "#e11d48", 1.65);
+          state.ripples.push({ x: pEnemy.x, y: pEnemy.y, radius: 18, maxRadius: 140, life: 0.6, maxLife: 0.6, color: "#e11d48" });
+        }
+        state.beyondSpawnTimer = 0.3;
       }
       openUpgradeDraft();
       return;
